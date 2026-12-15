@@ -339,7 +339,10 @@
       <div class="auth-mode" id="authPending" style="display:none;">
         <div class="role-prompt">Waiting for approval</div>
         <div class="tag" id="pendingMsg"></div>
-        <button class="submit-btn" id="pendingSignOutBtn">Sign out</button>
+        <div class="field" id="pendingNameField" style="display:none;"><label for="pendingName">Your name, so the pastor knows who you are</label><input type="text" id="pendingName" autocomplete="name" placeholder="Jane Doe" /></div>
+        <button class="submit-btn" id="pendingNameBtn" style="display:none;">Save my name</button>
+        <button class="submit-btn" id="pendingCheckBtn">Check again</button>
+        <button type="button" class="auth-link" id="pendingSignOutBtn">Sign out</button>
       </div>
 
       <div class="address"><strong>The Beacon</strong><br/>929 S. Westlake Ave, Los Angeles, CA 90006<br/>Worship: Sundays at 10:30am</div>
@@ -371,14 +374,7 @@
     <div class="scroll" id="scroll">
       <div class="tab-content active" data-tab="home">
         <div class="bento" id="bento"></div>
-        <div class="chips" id="annChips" style="margin-top:var(--s4);">
-          <button class="chip active" data-cat="all">All</button>
-          <button class="chip" data-cat="general">General</button>
-          <button class="chip" data-cat="missions">Missions</button>
-          <button class="chip" data-cat="men">Men</button>
-          <button class="chip" data-cat="women">Women</button>
-          <button class="chip" data-cat="youth">Youth</button>
-        </div>
+        <div class="chips" id="annChips" style="margin-top:var(--s4);"></div>
         <div id="approvalQueueWrap"></div>
         <div class="section-head"><span class="label">Announcements</span><span class="count" id="annCount">4 posts</span></div>
         <div id="annList"></div>
@@ -428,7 +424,8 @@
     <div class="modal-overlay" id="settingsOverlay" role="dialog" aria-modal="true">
       <div class="modal">
         <div class="modal-handle"></div>
-        <h2>Your <span class="accent">notifications</span></h2>
+        <h2>Your <span class="accent">settings</span></h2>
+        <div class="field"><label for="s_name">Your name</label><input id="s_name" type="text" autocomplete="name" maxlength="60" /></div>
         <div class="modal-sub">How should we reach you when there's a new announcement?</div>
         <div class="toggle-row"><div class="lab">Email me announcements<small id="settingsEmailNote"></small></div><div class="switch" id="s_email"></div></div>
         <div class="toggle-row"><div class="lab">Text me announcements<small>Standard text messaging rates may apply</small></div><div class="switch" id="s_sms"></div></div>
@@ -489,9 +486,9 @@ try { localStorage.removeItem(STORE_KEY); } catch (e) {}
 const state = { role: null };
 
 const ROLE_PERMS = {
-  pastor:  { canPost: true,  canApprove: true,  seeMembers: true,  seeElders: true  },
-  leader:  { canPost: true,  canApprove: false, seeMembers: true,  seeElders: false },
-  member:  { canPost: false, canApprove: false, seeMembers: true,  seeElders: false },
+  pastor:  { canPost: true,  canPray: true, canApprove: true,  seeMembers: true,  seeElders: true  },
+  leader:  { canPost: true,  canPray: true, canApprove: false, seeMembers: true,  seeElders: false },
+  member:  { canPost: false, canPray: true, canApprove: false, seeMembers: true,  seeElders: false },
   visitor: { canPost: false, canApprove: false, seeMembers: false, seeElders: false },
 };
 
@@ -580,6 +577,12 @@ async function renderAnnouncements() {
     }
   }
   const perms = ROLE_PERMS[state.role] || ROLE_PERMS.visitor;
+  // Chips only for categories that have posts, so any category a leader uses is filterable.
+  const used = CATEGORY_VALUES.filter(v => announcementsCache.some(a => a.category === v));
+  if (!used.includes(annFilter)) annFilter = 'all';
+  document.getElementById('annChips').innerHTML = used.length > 1
+    ? [['all', 'All'], ...used.map(v => [v, CATEGORY_LABELS[v]])].map(([v, l]) => `<button class="chip ${v === annFilter ? 'active' : ''}" data-cat="${v}">${l}</button>`).join('')
+    : '';
   const list = announcementsCache.filter(a => {
     if (a.audience === 'members' && !perms.seeMembers) return false;
     if (annFilter === 'all') return true;
@@ -900,7 +903,7 @@ function allowedCategories() {
 function categoryDropdown() {
   return `<select id="f_category">${allowedCategories().map(v => `<option value="${v}"${v === composeCategory ? ' selected' : ''}>${CATEGORY_LABELS[v]}</option>`).join('')}</select>`;
 }
-function openCompose() { composeType = 'announcement'; composeAudience = ['church']; composeCategory = 'general'; document.querySelectorAll('.compose-type').forEach(t => t.classList.toggle('selected', t.dataset.type === composeType)); buildForm(); document.getElementById('modalOverlay').classList.add('show'); }
+function openCompose() { composeType = (ROLE_PERMS[state.role] || {}).canPost ? 'announcement' : 'prayer'; composeAudience = ['church']; composeCategory = 'general'; document.querySelectorAll('.compose-type').forEach(t => t.classList.toggle('selected', t.dataset.type === composeType)); buildForm(); document.getElementById('modalOverlay').classList.add('show'); }
 function closeCompose() { document.getElementById('modalOverlay').classList.remove('show'); }
 function buildForm() {
   document.getElementById('formFields').innerHTML = FORM_TEMPLATES[composeType]();
@@ -1037,7 +1040,9 @@ async function publish() {
 
 function setupRole() {
   const perms = ROLE_PERMS[state.role] || ROLE_PERMS.visitor;
-  document.getElementById('composeTab').style.display = perms.canPost ? '' : 'none';
+  // Members post prayer requests only; leaders and pastors post everything.
+  document.getElementById('composeTab').style.display = (perms.canPost || perms.canPray) ? '' : 'none';
+  document.querySelectorAll('.compose-type').forEach(t => { t.style.display = (perms.canPost || t.dataset.type === 'prayer') ? '' : 'none'; });
   // Leaders only ever see their own pastor-only prayers, so the filter chip is for pastors.
   document.querySelector('#prayerChips [data-pcat="elders"]').style.display = state.role === 'pastor' ? '' : 'none';
 }
@@ -1183,6 +1188,7 @@ function openSettings() {
   document.getElementById('s_email').classList.toggle('on', u.notify_email !== false);
   document.getElementById('s_sms').classList.toggle('on', !!u.notify_sms);
   document.getElementById('s_phone').value = u.phone || '';
+  document.getElementById('s_name').value = u.name || '';
   document.getElementById('settingsEmailNote').textContent = u.email ? `Sent to ${u.email}` : '';
   document.getElementById('settingsOverlay').classList.add('show');
 }
@@ -1195,12 +1201,19 @@ document.getElementById('settingsSaveBtn').addEventListener('click', async () =>
   const phone = toE164(document.getElementById('s_phone').value);
   if (phone === null) { toast('Please enter a 10-digit phone number.'); return; }
   if (sms && !phone) { toast('Add your mobile number to get texts.'); return; }
+  const name = document.getElementById('s_name').value.trim();
+  if (name.length < 2) { toast('Please enter your name.'); return; }
   const btn = document.getElementById('settingsSaveBtn');
   btn.disabled = true;
   try {
     const { error } = await window.sb.rpc('set_my_notifications', { p_email: email, p_sms: sms, p_phone: phone });
     if (error) throw error;
-    Object.assign(window.currentUser, { notify_email: email, notify_sms: sms, phone: phone || null });
+    if (name !== window.currentUser.name) {
+      const { error: nErr } = await window.sb.rpc('set_my_name', { p_name: name });
+      if (nErr) throw nErr;
+      memberNames[window.currentUser.id] = name;
+    }
+    Object.assign(window.currentUser, { name, notify_email: email, notify_sms: sms, phone: phone || null });
     document.getElementById('settingsOverlay').classList.remove('show');
     toast('Saved.');
   } catch (err) {
@@ -1215,6 +1228,17 @@ document.getElementById('settingsSaveBtn').addEventListener('click', async () =>
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(err => console.error('Service worker failed:', err));
 }
+
+// Phones keep the app open for days. When it comes back to the screen after a minute or
+// more, reload everything so new posts, sign-ups and messages show without a manual reload.
+let lastLoadedAt = Date.now();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !window.currentUser) return;
+  if (Date.now() - lastLoadedAt < 60000) return;
+  lastLoadedAt = Date.now();
+  announcementsCache = eventsCache = prayersCache = birthdaysCache = messagesCache = pendingApprovalsCache = null;
+  render();
+});
 
 // First render happens in bootstrapSession(), once the Supabase client exists and the session is known.
 </script>
@@ -1244,7 +1268,37 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     document.getElementById('pendingMsg').textContent = profile.role === 'held'
       ? 'Your account is on hold.'
       : 'Waiting for approval.';
+    // Email-link sign-ups never typed a name; the database used the start of their email.
+    const needsName = !profile.name || profile.name === String(profile.email || '').split('@')[0];
+    document.getElementById('pendingNameField').style.display = needsName ? '' : 'none';
+    document.getElementById('pendingNameBtn').style.display = needsName ? '' : 'none';
     document.getElementById('welcome').classList.remove('hide');
+  }
+  document.getElementById('pendingCheckBtn').addEventListener('click', () => window.location.reload());
+  document.getElementById('pendingNameBtn').addEventListener('click', async () => {
+    const btn = document.getElementById('pendingNameBtn');
+    const name = document.getElementById('pendingName').value.trim();
+    if (name.length < 2) { document.getElementById('pendingMsg').textContent = 'Please type your name.'; return; }
+    btn.disabled = true;
+    try {
+      const { error } = await window.sb.rpc('set_my_name', { p_name: name });
+      if (error) throw error;
+      document.getElementById('pendingNameField').style.display = 'none';
+      btn.style.display = 'none';
+      document.getElementById('pendingMsg').textContent = `Thanks, ${name}. Waiting for approval.`;
+    } catch (err) {
+      console.error('Name save failed:', err);
+      document.getElementById('pendingMsg').textContent = 'Couldn\'t save your name. Please try again.';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  // Supabase's built-in sender allows only a few emails an hour; say so plainly.
+  function authMessage(err) {
+    const m = (err && err.message) || '';
+    if (/rate limit|too many/i.test(m)) return 'Too many sign-in emails were sent in the last hour. Please try again in about an hour.';
+    if (/security purposes/i.test(m)) return 'Please wait a minute before asking for another email.';
+    return m || 'Something went wrong. Please try again.';
   }
   document.getElementById('pendingSignOutBtn').addEventListener('click', async () => {
     try { await window.sb.auth.signOut(); } catch (err) { console.error('Sign out failed:', err); }
@@ -1288,6 +1342,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       setupRole();
       render();
       subscribeMessages();
+      if (!profile.name || profile.name === String(profile.email || '').split('@')[0]) {
+        openSettings();
+        toast('Please add your name so the church knows who you are.');
+      }
     } catch (err) {
       console.error('Session bootstrap failed:', err);
       document.getElementById('signinError').textContent = 'Couldn\'t reach the server. Check your connection and reload.';
@@ -1331,7 +1389,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     btn.disabled = true;
     try {
       const { error } = await window.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-      if (error) { signinError.textContent = error.message; return; }
+      if (error) { signinError.textContent = authMessage(error); return; }
       signinError.textContent = 'Check your email for a sign-in link and open it on this phone.';
     } catch (err) {
       signinError.textContent = err.message || 'Could not send the link.';
@@ -1352,7 +1410,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     signupBtn.disabled = true;
     try {
       const { data, error } = await window.sb.auth.signUp({ email, password, options: { data: { name } } });
-      if (error) { signupError.textContent = error.message; return; }
+      if (error) { signupError.textContent = authMessage(error); return; }
       // Email confirmation off: Supabase returns a session, so go straight in.
       if (data && data.session) { window.location.reload(); return; }
       // Email confirmation on: no session until they click the link.
