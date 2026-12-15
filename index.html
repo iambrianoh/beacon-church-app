@@ -333,7 +333,7 @@
         <button class="submit-btn" id="signupBtn">Create account</button>
         <div class="auth-error" id="signupError"></div>
         <div class="auth-switch">Already have an account? <button type="button" class="auth-link" id="goToSignIn">Sign in</button></div>
-        <div class="footnote" style="margin-top: var(--s4);">Pastor Peter must approve your account before you can use the app.</div>
+        <div class="footnote" style="margin-top: var(--s4);">New accounts wait for approval before they can use the app.</div>
       </div>
 
       <div class="auth-mode" id="authPending" style="display:none;">
@@ -1164,10 +1164,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     document.getElementById('authSignIn').style.display = 'none';
     document.getElementById('authSignUp').style.display = 'none';
     document.getElementById('authPending').style.display = 'flex';
-    const who = profile.name ? `Thanks, ${profile.name}. ` : 'Thanks. ';
+    // Keep it short and impersonal (per Pastor Peter): no names, just the status.
     document.getElementById('pendingMsg').textContent = profile.role === 'held'
-      ? `${who}Your account is on hold. Please speak with Pastor Peter.`
-      : `${who}Pastor Peter needs to approve your account before you can use the app. Please check back later.`;
+      ? 'Your account is on hold.'
+      : 'Waiting for approval.';
     document.getElementById('welcome').classList.remove('hide');
   }
   document.getElementById('pendingSignOutBtn').addEventListener('click', async () => {
