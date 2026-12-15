@@ -891,13 +891,11 @@ function audienceChips() {
   const isPastor = window.currentUser && window.currentUser.role === 'pastor';
   return `${audienceChip('church', 'Everyone')}${isPastor ? audienceChip('members', 'Members only') : ''}`;
 }
-// Mirrors the announcements_insert / events_insert policies: pastors may use any category,
-// leaders may use 'general' plus their scopes, others only their scopes.
+// Mirrors the announcements_insert / events_insert policies (migration 004):
+// pastors and leaders may use any category.
 function allowedCategories() {
   const u = window.currentUser || {};
-  if (u.role === 'pastor') return CATEGORY_VALUES;
-  const scopes = Array.isArray(u.scopes) ? u.scopes : [];
-  return CATEGORY_VALUES.filter(v => (u.role === 'leader' && v === 'general') || scopes.includes(v));
+  return (u.role === 'pastor' || u.role === 'leader') ? CATEGORY_VALUES : [];
 }
 function categoryDropdown() {
   return `<select id="f_category">${allowedCategories().map(v => `<option value="${v}"${v === composeCategory ? ' selected' : ''}>${CATEGORY_LABELS[v]}</option>`).join('')}</select>`;
