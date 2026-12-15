@@ -320,6 +320,7 @@
         <div class="field"><label for="signinEmail">Email</label><input type="email" id="signinEmail" autocomplete="email" placeholder="you@example.com" /></div>
         <div class="field"><label for="signinPassword">Password</label><input type="password" id="signinPassword" autocomplete="current-password" placeholder="••••••••" /></div>
         <button class="submit-btn" id="signinBtn">Sign in</button>
+        <div class="auth-switch" style="margin-top: var(--s3);">No password? <button type="button" class="auth-link" id="magicLinkBtn">Email me a sign-in link</button></div>
         <div class="auth-error" id="signinError"></div>
         <div class="auth-switch">New to The Beacon? <button type="button" class="auth-link" id="goToSignUp">Create an account</button></div>
       </div>
@@ -1240,6 +1241,25 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       signinError.textContent = err.message || 'Sign in failed.';
     } finally {
       signinBtn.disabled = false;
+    }
+  });
+
+  // Passwordless sign-in: Supabase emails a one-time link. It also creates the account
+  // for a first-time email (as 'pending', like any sign-up), so nobody needs a password.
+  document.getElementById('magicLinkBtn').addEventListener('click', async () => {
+    const btn = document.getElementById('magicLinkBtn');
+    signinError.textContent = '';
+    const email = document.getElementById('signinEmail').value.trim();
+    if (!email) { signinError.textContent = 'Type your email above, then tap "Email me a sign-in link".'; return; }
+    btn.disabled = true;
+    try {
+      const { error } = await window.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+      if (error) { signinError.textContent = error.message; return; }
+      signinError.textContent = 'Check your email for a sign-in link and open it on this phone.';
+    } catch (err) {
+      signinError.textContent = err.message || 'Could not send the link.';
+    } finally {
+      btn.disabled = false;
     }
   });
 
