@@ -283,7 +283,7 @@
   .msg-composer textarea:focus { border-color: var(--teal); }
   .msg-composer button { flex-shrink: 0; min-height: 44px; }
   .tab.has-unread::after { content: ''; position: absolute; top: 6px; left: calc(50% + 8px); width: 9px; height: 9px; border-radius: 50%; background: var(--coral); }
-  .toast { position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--text); color: var(--bg); padding: 12px 18px; font-family: var(--body); font-size: 14px; font-weight: 600; border-radius: var(--r-pill); opacity: 0; transition: all 0.3s ease; z-index: 250; pointer-events: none; white-space: nowrap; box-shadow: var(--shadow-2); max-width: 90%; }
+  .toast { position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--text); color: var(--bg); padding: 12px 18px; font-family: var(--body); font-size: 14px; font-weight: 600; border-radius: var(--r-pill); opacity: 0; transition: all 0.3s ease; z-index: 250; pointer-events: none; white-space: normal; text-align: center; width: max-content; box-shadow: var(--shadow-2); max-width: 90%; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 </head>
@@ -353,7 +353,10 @@
           <svg class="brand-star" aria-hidden="true"><use href="#ico-star"/></svg>
           <span class="word">n</span>
         </div>
-        <button class="theme-toggle" id="signOutBtn" aria-label="Sign out" style="display:none; margin-left:auto;">
+        <button class="theme-toggle" id="settingsBtn" aria-label="Settings" style="display:none; margin-left:auto;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        </button>
+        <button class="theme-toggle" id="signOutBtn" aria-label="Sign out" style="display:none;">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
         </button>
         <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
@@ -419,6 +422,18 @@
         </div>
         <div id="formFields"></div>
         <button class="submit-btn" id="publishBtn">Publish</button>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="settingsOverlay" role="dialog" aria-modal="true">
+      <div class="modal">
+        <div class="modal-handle"></div>
+        <h2>Your <span class="accent">notifications</span></h2>
+        <div class="modal-sub">How should we reach you when there's a new announcement?</div>
+        <div class="toggle-row"><div class="lab">Email me announcements<small id="settingsEmailNote"></small></div><div class="switch" id="s_email"></div></div>
+        <div class="toggle-row"><div class="lab">Text me announcements<small>Standard text messaging rates may apply</small></div><div class="switch" id="s_sms"></div></div>
+        <div class="field" id="s_phoneField" style="margin-top: var(--s4);"><label for="s_phone">Mobile number</label><input id="s_phone" type="tel" autocomplete="tel" placeholder="(213) 555-0123" /></div>
+        <button class="submit-btn" id="settingsSaveBtn">Save</button>
       </div>
     </div>
 
@@ -866,7 +881,7 @@ document.getElementById('prayerChips').addEventListener('click', e => { if (!e.t
 
 let composeType = 'announcement', composeAudience = ['church'], composeCategory = 'general';
 const FORM_TEMPLATES = {
-  announcement: () => `<div class="field"><label>Title</label><input id="f_title" placeholder="Members' meeting Sunday" /></div><div class="field"><label>Body</label><textarea id="f_body" placeholder="Write a clear, brief note..."></textarea></div><div class="field"><label>Audience &mdash; who sees this?</label><div class="audience-grid" id="audGrid">${audienceChips()}</div></div><div class="field"><label>Category</label>${categoryDropdown()}</div><div class="toggle-row"><div class="lab">Pin to top<small>Stays at the top of the feed</small></div><div class="switch" id="f_pin"></div></div><div class="toggle-row"><div class="lab">Required reading<small>Adds a Required reading tag</small></div><div class="switch" id="f_req"></div></div>`,
+  announcement: () => `<div class="field"><label>Title</label><input id="f_title" placeholder="Members' meeting Sunday" /></div><div class="field"><label>Body</label><textarea id="f_body" placeholder="Write a clear, brief note..."></textarea></div><div class="field"><label>Audience &mdash; who sees this?</label><div class="audience-grid" id="audGrid">${audienceChips()}</div></div><div class="field"><label>Category</label>${categoryDropdown()}</div><div class="toggle-row"><div class="lab">Pin to top<small>Stays at the top of the feed</small></div><div class="switch" id="f_pin"></div></div><div class="toggle-row"><div class="lab">Required reading<small>Adds a Required reading tag</small></div><div class="switch" id="f_req"></div></div><div class="toggle-row"><div class="lab">Notify everyone<small>Email everyone, and text people who asked for texts</small></div><div class="switch on" id="f_notify"></div></div>`,
   event: () => `<div class="field"><label>Event title</label><input id="f_title" placeholder="Men's breakfast" /></div><div class="field"><div class="row"><div><label>Date</label><input id="f_date" type="date" /></div><div><label>Time</label><input id="f_time" type="time" /></div></div></div><div class="field"><label>Location</label><input id="f_place" placeholder="Sanctuary" /></div><div class="field"><label>Audience</label><div class="audience-grid" id="audGrid">${audienceChips()}</div></div><div class="field"><label>Category</label>${categoryDropdown()}</div>`,
   prayer: () => `<div class="field"><label>Request</label><textarea id="f_body" placeholder="Be specific. The body wants to pray well."></textarea></div><div class="field"><label>Visibility</label><div class="audience-grid" id="audGrid">${audienceChip('church', 'Church-wide')}${audienceChip('members', 'Members only')}${audienceChip('elders', 'Pastor only')}${audienceChip('praise', 'Praise report')}</div></div><div class="toggle-row"><div class="lab">Anonymous<small>Hide your name from the post</small></div><div class="switch" id="f_anon"></div></div>`,
   birthday: () => `<div class="field"><label>Name</label><input id="f_title" placeholder="Jane D." /></div><div class="field"><div class="row"><div><label>Date</label><input id="f_date" type="date" /></div><div><label>Type</label><select id="f_kind"><option value="birthday">Birthday</option><option value="anniversary">Anniversary</option></select></div></div></div>`,
@@ -911,7 +926,8 @@ async function publish() {
     const publishBtn = document.getElementById('publishBtn');
     publishBtn.disabled = true;
     try {
-      const { error } = await window.sb.from('announcements').insert({
+      const notify = document.getElementById('f_notify').classList.contains('on');
+      const { data: created, error } = await window.sb.from('announcements').insert({
         title,
         body,
         audience: composeAudience[0] || 'church',
@@ -919,19 +935,20 @@ async function publish() {
         author_id: window.currentUser.id,
         pinned: document.getElementById('f_pin').classList.contains('on'),
         require_read: document.getElementById('f_req').classList.contains('on'),
-      });
+      }).select('id').single();
       if (error) { toast('Failed to publish: ' + error.message); return; }
+      closeCompose();
+      announcementsCache = null;
+      setTab('home');
+      if (!notify) { toast('Published.'); return; }
+      toast('Published. Sending notifications…');
+      toast(await sendAnnouncementNotifications(created.id));
     } catch (err) {
       console.error('Publish failed:', err);
       toast('Failed to publish. Please try again.');
-      return;
     } finally {
       publishBtn.disabled = false;
     }
-    closeCompose();
-    toast('Published.');
-    announcementsCache = null;
-    setTab('home');
     return;
   }
   if (composeType === 'event') {
@@ -1135,6 +1152,67 @@ document.getElementById('msgComposer').addEventListener('submit', async e => {
   }
 });
 
+// ---- Notifications: email / text for new announcements (Edge Function notify-announcement) ----
+async function sendAnnouncementNotifications(announcementId) {
+  try {
+    const { data, error } = await window.sb.functions.invoke('notify-announcement', { body: { announcement_id: announcementId } });
+    if (error) {
+      let msg = '';
+      try { msg = (await error.context.json()).error || ''; } catch (e) {}
+      if (/not set up/i.test(msg)) return 'Published. Email and text notifications aren\'t set up yet.';
+      console.error('Notify failed:', error, msg);
+      return 'Published, but notifications couldn\'t be sent.';
+    }
+    const parts = [];
+    if (data.emailed) parts.push(`${data.emailed} email${data.emailed === 1 ? '' : 's'}`);
+    if (data.texted) parts.push(`${data.texted} text${data.texted === 1 ? '' : 's'}`);
+    return parts.length ? `Published and sent ${parts.join(' and ')}.` : 'Published. Nobody has notifications turned on.';
+  } catch (err) {
+    console.error('Notify failed:', err);
+    return 'Published, but notifications couldn\'t be sent.';
+  }
+}
+function toE164(raw) {
+  const digits = String(raw || '').replace(/[^\d+]/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('+')) return digits;
+  if (digits.length === 10) return '+1' + digits;
+  if (digits.length === 11 && digits.startsWith('1')) return '+' + digits;
+  return null;
+}
+function openSettings() {
+  const u = window.currentUser || {};
+  document.getElementById('s_email').classList.toggle('on', u.notify_email !== false);
+  document.getElementById('s_sms').classList.toggle('on', !!u.notify_sms);
+  document.getElementById('s_phone').value = u.phone || '';
+  document.getElementById('settingsEmailNote').textContent = u.email ? `Sent to ${u.email}` : '';
+  document.getElementById('settingsOverlay').classList.add('show');
+}
+document.getElementById('settingsBtn').addEventListener('click', openSettings);
+document.getElementById('settingsOverlay').addEventListener('click', e => { if (e.target.id === 'settingsOverlay') e.target.classList.remove('show'); });
+['s_email', 's_sms'].forEach(id => document.getElementById(id).addEventListener('click', e => e.currentTarget.classList.toggle('on')));
+document.getElementById('settingsSaveBtn').addEventListener('click', async () => {
+  const email = document.getElementById('s_email').classList.contains('on');
+  const sms = document.getElementById('s_sms').classList.contains('on');
+  const phone = toE164(document.getElementById('s_phone').value);
+  if (phone === null) { toast('Please enter a 10-digit phone number.'); return; }
+  if (sms && !phone) { toast('Add your mobile number to get texts.'); return; }
+  const btn = document.getElementById('settingsSaveBtn');
+  btn.disabled = true;
+  try {
+    const { error } = await window.sb.rpc('set_my_notifications', { p_email: email, p_sms: sms, p_phone: phone });
+    if (error) throw error;
+    Object.assign(window.currentUser, { notify_email: email, notify_sms: sms, phone: phone || null });
+    document.getElementById('settingsOverlay').classList.remove('show');
+    toast('Saved.');
+  } catch (err) {
+    console.error('Settings save failed:', err);
+    toast('Couldn\'t save. Please try again.');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
 // Installable app: the service worker only registers on https (or localhost while testing).
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(err => console.error('Service worker failed:', err));
@@ -1187,7 +1265,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       }
       const { data: profile, error } = await window.sb
         .from('profiles')
-        .select('id, name, email, role, scopes')
+        .select('id, name, email, role, scopes, notify_email, notify_sms, phone')
         .eq('id', session.user.id)
         .single();
       if (error || !profile) {
@@ -1208,6 +1286,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       state.role = profile.role;
       welcome.classList.add('hide');
       document.getElementById('signOutBtn').style.display = '';
+      document.getElementById('settingsBtn').style.display = '';
       setupRole();
       render();
       subscribeMessages();
