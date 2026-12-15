@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>The Beacon</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<meta name="theme-color" content="#2B4F4F" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Beacon" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&family=Inter+Tight:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal: #2B4F4F; --teal-deep: #163030; --teal-mid: #436A6A;
+    --teal-soft: #7A9595; --teal-pale: #C8D4D4; --teal-wash: #E8EEEE;
+    --teal-on: #FFFFFF;
+    --bg: #FAFAF7; --surface: #FFFFFF; --surface-2: #F2F2EE;
+    --border: #E5E5E0; --border-soft: #EFEFEC;
+    --text: #15181C; --text-secondary: #4B5159; --text-tertiary: #6B7280;
+    --gold: #B08A1E; --gold-soft: #E8B340;
+    --coral: #C0362C; --moss: #157F3D; --plum: #7A3E5E; --indigo: #3D4FA8;
+    --shadow-1: 0 1px 2px rgba(15, 23, 28, 0.04), 0 2px 8px rgba(15, 23, 28, 0.05);
+    --shadow-2: 0 4px 12px rgba(15, 23, 28, 0.06), 0 12px 32px rgba(15, 23, 28, 0.08);
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px;
+    --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+    --r-input: 10px; --r-button: 12px; --r-card: 16px; --r-sheet: 24px; --r-pill: 999px;
+    --display: 'Inter Tight', 'Inter', system-ui, sans-serif;
+    --body: 'Inter', system-ui, sans-serif;
+  }
+  [data-theme="dark"] {
+    --bg: #0E1116; --surface: #161B22; --surface-2: #1F242C;
+    --border: #30363D; --border-soft: #21262D;
+    --text: #F0F3F6; --text-secondary: #B5BEC9; --text-tertiary: #8B949E;
+    --teal: #5FA0A0; --teal-deep: #7FBFBF; --teal-wash: #1A2D2D; --teal-pale: #2A4444;
+    --gold: #D29922; --gold-soft: #E8B340; --coral: #F85149; --moss: #3FB950;
+    --shadow-1: none;
+    --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overscroll-behavior: none; }
+  body {
+    font-family: var(--body); font-size: 17px; line-height: 1.5;
+    color: var(--text); background: #1A1A18;
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+    display: flex; align-items: center; justify-content: center; min-height: 100vh;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+  .phone {
+    width: 100%; max-width: 430px;
+    height: 100vh; max-height: 932px;
+    background: var(--bg); position: relative; overflow: hidden;
+    display: flex; flex-direction: column;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+  }
+  @media (min-width: 500px) {
+    body { padding: 24px; }
+    .phone { border-radius: 44px; border: 10px solid #0a0a0a; height: 932px; }
+    .phone::before {
+      content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      width: 110px; height: 30px; background: #0a0a0a;
+      border-radius: 0 0 18px 18px; z-index: 200;
+    }
+  }
+  .app { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+
+  .topbar { padding: 56px var(--s5) var(--s4); background: var(--surface); border-bottom: 1px solid var(--border); z-index: 10; position: relative; }
+  .topbar-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s4); }
+  .brand-mini { display: flex; align-items: center; gap: 0; flex-shrink: 0; }
+  .brand-mini .word-the { font-family: var(--display); font-weight: 800; font-size: 11px; letter-spacing: -0.02em; color: var(--teal); line-height: 1; margin-right: 6px; margin-top: 2px; }
+  .brand-mini .word { font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: -0.04em; color: var(--teal); line-height: 1; }
+  .brand-mini .brand-star { width: 17px; height: 17px; color: var(--teal); margin: 0 -1px; flex-shrink: 0; }
+  .theme-toggle { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-pill); width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+  .theme-toggle:hover { background: var(--border-soft); color: var(--text); }
+  .theme-toggle svg { width: 20px; height: 20px; }
+  .theme-toggle .moon-i { display: none; }
+  [data-theme="dark"] .theme-toggle .sun-i { display: none; }
+  [data-theme="dark"] .theme-toggle .moon-i { display: block; }
+  .topbar h1 { font-family: var(--display); font-weight: 800; font-size: 32px; line-height: 1.05; letter-spacing: -0.038em; color: var(--text); }
+  .topbar h1 .accent { color: var(--teal); }
+  .topbar .sub { margin-top: var(--s2); font-size: 15px; color: var(--text-secondary); font-weight: 500; line-height: 1.4; }
+  .scroll { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 120px; background: var(--bg); position: relative; z-index: 5; }
+  .scroll::-webkit-scrollbar { width: 0; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .section-head { padding: var(--s5) var(--s5) var(--s2); display: flex; align-items: baseline; justify-content: space-between; }
+  .section-head .label { font-family: var(--display); font-weight: 700; font-size: 19px; color: var(--text); letter-spacing: -0.02em; }
+  .section-head .count { font-size: 13px; color: var(--text-tertiary); font-weight: 500; }
+  .chips { display: flex; gap: var(--s2); padding: var(--s2) var(--s5) 0; overflow-x: auto; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex-shrink: 0; background: var(--surface); border: 1px solid var(--border); color: var(--text-secondary); padding: 10px 16px; border-radius: var(--r-pill); font-family: var(--body); font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; white-space: nowrap; min-height: 40px; display: inline-flex; align-items: center; }
+  .chip:hover { border-color: var(--teal); color: var(--teal); }
+  .chip.active { background: var(--teal); color: var(--teal-on); border-color: var(--teal); }
+  [data-theme="dark"] .chip.active { color: #0E1116; }
+  .bento { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); padding: var(--s4) var(--s5) 0; }
+  .bento-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); padding: var(--s4); box-shadow: var(--shadow-1); transition: transform 0.15s ease, box-shadow 0.15s ease; cursor: pointer; position: relative; overflow: hidden; min-height: 110px; display: flex; flex-direction: column; justify-content: space-between; }
+  .bento-tile:hover { transform: translateY(-1px); box-shadow: var(--shadow-2); }
+  .bento-tile.span-2 { grid-column: span 2; }
+  .bento-tile.feature { background: linear-gradient(135deg, var(--teal) 0%, var(--teal-deep) 100%); color: #fff; border: none; min-height: 130px; }
+  [data-theme="dark"] .bento-tile.feature { background: linear-gradient(135deg, var(--teal-pale) 0%, var(--teal-wash) 100%); color: var(--text); }
+  .bento-tile .bt-label { font-family: var(--body); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.7; margin-bottom: var(--s1); }
+  .bento-tile .bt-value { font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 1; letter-spacing: -0.025em; }
+  .bento-tile .bt-detail { font-size: 14px; line-height: 1.35; margin-top: 6px; opacity: 0.85; }
+  .bento-tile.feature .bt-label { opacity: 0.85; color: var(--gold-soft); }
+  .bento-tile .bt-icon { position: absolute; top: var(--s4); right: var(--s4); width: 20px; height: 20px; color: var(--teal); opacity: 0.6; }
+  .bento-tile.feature .bt-icon { color: var(--gold-soft); opacity: 0.9; }
+  .card { margin: var(--s3) var(--s5); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); padding: var(--s4) var(--s5); box-shadow: var(--shadow-1); transition: transform 0.12s ease; animation: cardRise 0.4s ease both; }
+  @keyframes cardRise { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .card:active { transform: scale(0.995); }
+  .card.pinned { border-left: 4px solid var(--gold); }
+  .card-header { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); flex-wrap: wrap; min-height: 24px; }
+  .audience-tag { padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; font-family: var(--body); }
+  .audience-tag.church { background: var(--teal-wash); color: var(--teal-deep); }
+  .audience-tag.missions { background: #E5EFD8; color: #2D4A1E; }
+  [data-theme="dark"] .audience-tag.missions { background: #1F2E14; color: #B8D49A; }
+  .audience-tag.members { background: #F0DCE5; color: var(--plum); }
+  [data-theme="dark"] .audience-tag.members { background: #2E1A24; color: #D4A0B8; }
+  .audience-tag.men { background: #DDDCEF; color: #3D3270; }
+  [data-theme="dark"] .audience-tag.men { background: #1E1A30; color: #B0A8E0; }
+  .audience-tag.women { background: #F8DCE0; color: #8E3050; }
+  [data-theme="dark"] .audience-tag.women { background: #2E1A1E; color: #E8A8B0; }
+  .audience-tag.youth { background: #F8DCC4; color: #8E4520; }
+  [data-theme="dark"] .audience-tag.youth { background: #2E1A14; color: #E8B898; }
+  .category-tag { padding: 4px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); background: transparent; font-family: var(--body); }
+  [data-theme="dark"] .category-tag { color: var(--text-secondary); }
+  .pin-tag { color: var(--gold); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; display: flex; align-items: center; gap: 4px; font-family: var(--body); }
+  .pin-tag svg { width: 12px; height: 12px; }
+  .req-tag { margin-left: auto; color: var(--coral); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .card h2 { font-family: var(--display); font-weight: 700; font-size: 19px; line-height: 1.3; letter-spacing: -0.02em; color: var(--text); margin-bottom: var(--s2); }
+  .card .body-text { font-size: 15px; line-height: 1.55; color: var(--text-secondary); }
+  .card .footer { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--border-soft); display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
+  .card .footer .author { font-size: 13px; color: var(--text-tertiary); font-weight: 500; }
+  .card-action { background: transparent; border: 1px solid var(--border); color: var(--text); font-family: var(--body); font-size: 13px; font-weight: 600; cursor: pointer; padding: 8px 14px; border-radius: var(--r-pill); min-height: 36px; transition: all 0.15s ease; }
+  .card-action:hover { background: var(--text); color: var(--surface); border-color: var(--text); }
+  .event-card { margin: var(--s3) var(--s5); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); padding: var(--s4); box-shadow: var(--shadow-1); display: flex; gap: var(--s4); align-items: center; animation: cardRise 0.4s ease both; }
+  .event-date { width: 64px; height: 64px; border-radius: 14px; background: var(--teal-wash); border: 1px solid var(--teal-pale); color: var(--teal-deep); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+  .event-date .month { font-size: 10px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 2px; }
+  .event-date .day { font-family: var(--display); font-weight: 800; font-size: 24px; line-height: 1; }
+  .event-info { flex: 1; min-width: 0; }
+  .event-info h3 { font-family: var(--display); font-weight: 700; font-size: 17px; line-height: 1.3; color: var(--text); letter-spacing: -0.018em; margin-bottom: 2px; }
+  .event-info .when { font-size: 14px; color: var(--text-secondary); font-weight: 500; }
+  .event-info .where { font-size: 13px; color: var(--text-tertiary); margin-top: 2px; }
+  .event-info .rsvp-row { margin-top: var(--s3); display: flex; gap: var(--s3); align-items: center; }
+  .rsvp-btn { background: var(--teal); color: var(--teal-on); border: none; padding: 10px 18px; border-radius: var(--r-button); font-family: var(--body); font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.15s ease; min-height: 40px; letter-spacing: 0.01em; }
+  [data-theme="dark"] .rsvp-btn { color: #0E1116; }
+  .rsvp-btn:hover { background: var(--teal-deep); transform: translateY(-1px); }
+  [data-theme="dark"] .rsvp-btn:hover { background: var(--teal); transform: translateY(-1px); }
+  .rsvp-btn.going { background: var(--moss); color: #fff; }
+  .rsvp-count { font-size: 13px; color: var(--text-tertiary); font-weight: 500; }
+  .prayer-card { margin: var(--s3) var(--s5); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); padding: var(--s4) var(--s5); box-shadow: var(--shadow-1); animation: cardRise 0.4s ease both; }
+  .prayer-card.confidential { background: var(--teal-wash); border: 1px dashed var(--teal-soft); }
+  .prayer-card.praise { border-left: 4px solid var(--gold); }
+  .prayer-meta { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); flex-wrap: wrap; }
+  .privacy-tag { padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; font-family: var(--body); }
+  .privacy-tag.church { background: var(--teal-wash); color: var(--teal-deep); }
+  .privacy-tag.members { background: #F0DCE5; color: var(--plum); }
+  [data-theme="dark"] .privacy-tag.members { background: #2E1A24; color: #D4A0B8; }
+  .privacy-tag.elders { background: var(--teal); color: var(--gold-soft); }
+  .privacy-tag.praise { background: var(--gold); color: #fff; }
+  [data-theme="dark"] .privacy-tag.praise { color: #15181C; }
+  .prayer-meta .when { font-size: 13px; color: var(--text-tertiary); }
+  .prayer-card .request { font-family: var(--display); font-weight: 600; font-size: 18px; line-height: 1.4; color: var(--text); letter-spacing: -0.018em; }
+  .prayer-card .who { margin-top: var(--s2); font-size: 14px; color: var(--text-tertiary); font-weight: 500; }
+  .prayer-actions { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--border-soft); display: flex; gap: var(--s2); align-items: center; }
+  .prayer-action { background: var(--surface); border: 1px solid var(--border); font-family: var(--body); font-size: 13px; font-weight: 600; color: var(--text-secondary); cursor: pointer; padding: 8px 14px; border-radius: var(--r-pill); min-height: 36px; transition: all 0.15s ease; }
+  .prayer-action:hover { border-color: var(--teal); color: var(--teal); }
+  .prayer-action.active { background: var(--teal); color: var(--teal-on); border-color: var(--teal); }
+  [data-theme="dark"] .prayer-action.active { color: #0E1116; }
+  .birthday-row { margin: 0 var(--s5); padding: var(--s3) var(--s2); border-bottom: 1px solid var(--border-soft); display: flex; align-items: center; gap: var(--s3); min-height: 56px; }
+  .birthday-row:last-child { border-bottom: none; }
+  .bday-date { width: 48px; height: 48px; flex-shrink: 0; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .bday-date .num { font-family: var(--display); font-weight: 800; font-size: 17px; line-height: 1; color: var(--teal); }
+  .bday-date .mon { font-size: 9px; text-transform: uppercase; letter-spacing: 0.14em; margin-top: 2px; font-weight: 700; color: var(--text-tertiary); }
+  .bday-info { flex: 1; min-width: 0; }
+  .bday-info .name { font-family: var(--display); font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: -0.015em; }
+  .bday-info .kind { font-size: 13px; color: var(--text-tertiary); margin-top: 1px; }
+  .bday-note { background: var(--surface); border: 1px solid var(--border); color: var(--teal); padding: 8px 14px; border-radius: var(--r-pill); font-family: var(--body); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; min-height: 36px; }
+  .bday-note:hover { background: var(--teal); color: var(--teal-on); border-color: var(--teal); }
+  [data-theme="dark"] .bday-note:hover { color: #0E1116; }
+  .empty { padding: var(--s7) var(--s5); text-align: center; }
+  .empty .ornament { width: 36px; height: 36px; margin: 0 auto var(--s3); color: var(--gold); }
+  .empty .msg { font-family: var(--display); font-size: 16px; line-height: 1.5; color: var(--text-secondary); font-weight: 600; }
+  .approval-panel { margin: var(--s3) var(--s5); background: var(--surface); border: 1px solid var(--teal-pale); border-radius: var(--r-card); padding: var(--s4) var(--s5); box-shadow: var(--shadow-1); }
+  .approval-panel h3 { font-family: var(--display); font-weight: 700; font-size: 17px; color: var(--text); letter-spacing: -0.018em; display: flex; align-items: center; gap: var(--s2); }
+  .approval-panel h3 svg { width: 16px; height: 16px; color: var(--gold); }
+  .approval-panel .sub { font-size: 14px; color: var(--text-tertiary); margin-bottom: var(--s3); margin-top: 2px; }
+  .approval-row { display: flex; justify-content: space-between; align-items: center; padding: var(--s3) 0; border-top: 1px solid var(--border-soft); gap: var(--s3); }
+  .approval-row .name { font-family: var(--display); font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: -0.015em; }
+  .approval-row .vouched { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; }
+  .approval-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s2); flex-shrink: 0; max-width: 60%; }
+  .approve, .deny { border: none; padding: 8px 14px; border-radius: var(--r-button); font-family: var(--body); font-size: 13px; font-weight: 700; cursor: pointer; min-height: 40px; }
+  .approve { background: var(--moss); color: #fff; }
+  .deny { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); }
+  .tabbar { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(250, 250, 247, 0.78); backdrop-filter: saturate(140%) blur(24px); -webkit-backdrop-filter: saturate(140%) blur(24px); border-top: 1px solid var(--border); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: var(--s2) 0 28px; z-index: 100; }
+  [data-theme="dark"] .tabbar { background: rgba(14, 17, 22, 0.78); }
+  .tab { background: transparent; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: var(--s2) 0; font-family: var(--body); font-size: 11px; color: var(--text-tertiary); font-weight: 600; transition: color 0.15s ease; position: relative; min-height: 56px; }
+  .tab svg { width: 24px; height: 24px; }
+  .tab.active { color: var(--teal); }
+  .tab.active::before { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 24px; height: 3px; border-radius: 2px; background: var(--gold); }
+  .compose-circle { width: 52px; height: 52px; border-radius: 50%; background: var(--teal); box-shadow: 0 6px 16px rgba(43, 79, 79, 0.32); display: flex; align-items: center; justify-content: center; margin-top: -10px; color: var(--teal-on); }
+  [data-theme="dark"] .compose-circle { color: #0E1116; }
+  .tab.compose svg { width: 26px; height: 26px; }
+  .tab.compose { font-weight: 700; color: var(--text); }
+  .tab.compose::before { display: none; }
+  .modal-overlay { position: absolute; inset: 0; background: rgba(15, 23, 28, 0.45); backdrop-filter: blur(4px); z-index: 300; display: none; align-items: flex-end; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: var(--surface); width: 100%; max-height: 92%; border-radius: var(--r-sheet) var(--r-sheet) 0 0; padding: var(--s2) var(--s5) var(--s7); overflow-y: auto; animation: slideUp 0.3s cubic-bezier(0.2, 0.85, 0.25, 1); }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: var(--s3) auto var(--s4); }
+  .modal h2 { font-family: var(--display); font-weight: 800; font-size: 26px; color: var(--text); letter-spacing: -0.03em; margin-bottom: 4px; }
+  .modal h2 .accent { color: var(--teal); }
+  .modal .modal-sub { font-size: 15px; color: var(--text-secondary); margin-bottom: var(--s5); line-height: 1.4; }
+  .compose-types { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-bottom: var(--s5); }
+  .compose-type { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); padding: var(--s4); cursor: pointer; text-align: left; transition: all 0.15s ease; min-height: 76px; }
+  .compose-type:hover { border-color: var(--teal); }
+  .compose-type.selected { background: var(--teal); color: var(--teal-on); border-color: var(--teal); }
+  [data-theme="dark"] .compose-type.selected { color: #0E1116; }
+  .compose-type .ct-name { font-family: var(--display); font-size: 16px; font-weight: 700; margin-bottom: 2px; letter-spacing: -0.015em; }
+  .compose-type .ct-desc { font-size: 13px; color: var(--text-tertiary); line-height: 1.35; }
+  .compose-type.selected .ct-desc { color: rgba(255,255,255,0.85); }
+  [data-theme="dark"] .compose-type.selected .ct-desc { color: rgba(14,17,22,0.7); }
+  .field { margin-bottom: var(--s4); }
+  .field label { display: block; font-family: var(--body); font-size: 12px; color: var(--text-secondary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: var(--s2); }
+  .field input, .field textarea, .field select { width: 100%; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-input); padding: 14px 16px; font-family: var(--body); font-size: 16px; line-height: 1.4; color: var(--text); outline: none; transition: border-color 0.15s ease; min-height: 48px; }
+  .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(43, 79, 79, 0.12); }
+  .field textarea { resize: none; min-height: 96px; }
+  .field .row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+  .audience-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s2); }
+  .aud-chip { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-button); padding: 12px 14px; cursor: pointer; font-family: var(--body); font-size: 14px; font-weight: 600; color: var(--text-secondary); text-align: left; transition: all 0.15s ease; min-height: 44px; }
+  .aud-chip:hover { border-color: var(--teal); }
+  .aud-chip.selected { background: var(--teal); color: var(--teal-on); border-color: var(--teal); }
+  [data-theme="dark"] .aud-chip.selected { color: #0E1116; }
+  .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: var(--s4) 0; border-bottom: 1px solid var(--border-soft); min-height: 56px; gap: var(--s3); }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-row .lab { font-family: var(--display); font-weight: 700; font-size: 16px; color: var(--text); letter-spacing: -0.015em; }
+  .toggle-row .lab small { display: block; font-family: var(--body); font-weight: 500; font-size: 13px; color: var(--text-tertiary); margin-top: 3px; line-height: 1.4; }
+  .switch { width: 50px; height: 30px; background: var(--border); border-radius: 16px; position: relative; cursor: pointer; transition: background 0.18s ease; flex-shrink: 0; }
+  .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; background: #fff; border-radius: 50%; transition: transform 0.2s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+  .switch.on { background: var(--teal); }
+  .switch.on::after { transform: translateX(20px); }
+  .submit-btn { width: 100%; background: var(--teal); color: var(--teal-on); border: none; padding: 16px; border-radius: var(--r-button); font-family: var(--display); font-size: 17px; font-weight: 700; cursor: pointer; transition: all 0.15s ease; margin-top: var(--s5); letter-spacing: -0.01em; min-height: 52px; }
+  [data-theme="dark"] .submit-btn { color: #0E1116; }
+  .submit-btn:hover { background: var(--teal-deep); transform: translateY(-1px); }
+  .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+  .welcome { position: absolute; inset: 0; background: var(--bg); z-index: 500; display: flex; flex-direction: column; padding: 70px var(--s5) var(--s5); overflow-y: auto; }
+  .welcome.hide { display: none; }
+  .welcome .logo-wrap { margin-bottom: var(--s5); color: var(--teal); line-height: 1; }
+  .logo-the { font-family: var(--display); font-weight: 800; font-size: 30px; letter-spacing: -0.025em; line-height: 1; margin-bottom: 4px; }
+  .logo-beacon { font-family: var(--display); font-weight: 800; font-size: 76px; letter-spacing: -0.045em; line-height: 0.92; display: flex; align-items: center; }
+  .logo-beacon .logo-star { width: 0.78em; height: 0.78em; margin: 0 -0.04em; transform: translateY(-0.02em); flex-shrink: 0; }
+  .welcome .tag { font-family: var(--display); font-weight: 700; font-size: 19px; color: var(--text); margin-bottom: var(--s5); max-width: 320px; line-height: 1.35; letter-spacing: -0.02em; }
+  .welcome .verse { font-size: 14px; color: var(--text-secondary); border-left: 3px solid var(--gold); padding-left: var(--s3); margin-bottom: var(--s6); line-height: 1.55; max-width: 360px; }
+  .welcome .verse cite { display: block; font-style: normal; font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-tertiary); margin-top: var(--s2); font-weight: 700; }
+  .role-prompt { font-size: 12px; color: var(--text-tertiary); margin-bottom: var(--s3); text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; }
+  .welcome .footnote { margin-top: var(--s4); font-size: 13px; color: var(--text-tertiary); text-align: center; font-weight: 500; }
+  .welcome .address { margin-top: auto; padding-top: var(--s5); text-align: center; font-size: 13px; color: var(--text-tertiary); line-height: 1.55; font-weight: 500; }
+  .welcome .address strong { color: var(--teal); font-family: var(--display); font-weight: 800; }
+  .auth-mode { display: flex; flex-direction: column; }
+  .auth-error { color: var(--coral); font-size: 14px; font-weight: 500; margin-top: var(--s3); min-height: 20px; line-height: 1.4; }
+  .auth-switch { margin-top: var(--s4); font-size: 14px; color: var(--text-secondary); text-align: center; font-weight: 500; }
+  .auth-link { background: none; border: none; color: var(--teal); font-family: var(--body); font-size: 14px; font-weight: 700; cursor: pointer; padding: var(--s2); margin: 0; }
+  .auth-link:hover { text-decoration: underline; }
+  .msg-list { padding: var(--s4) var(--s5) 84px; display: flex; flex-direction: column; gap: var(--s3); }
+  .msg { max-width: 82%; align-self: flex-start; }
+  .msg.mine { align-self: flex-end; text-align: right; }
+  .msg .who { font-size: 12px; font-weight: 700; color: var(--text-secondary); margin: 0 4px 3px; }
+  .msg .bubble { display: inline-block; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 18px 18px 18px 6px; padding: 10px 14px; font-size: 16px; line-height: 1.45; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: var(--shadow-1); }
+  .msg.mine .bubble { background: var(--teal); border-color: var(--teal); color: var(--teal-on); border-radius: 18px 18px 6px 18px; }
+  [data-theme="dark"] .msg.mine .bubble { color: #0E1116; }
+  .msg .meta { font-size: 11px; color: var(--text-tertiary); margin: 3px 6px 0; }
+  .msg .del { background: none; border: none; color: var(--text-tertiary); font-family: var(--body); font-size: 11px; cursor: pointer; padding: 0 0 0 8px; text-decoration: underline; }
+  /* Sits just above the tab bar, outside the scrolling area; shown only on the Messages tab. */
+  .msg-composer { position: absolute; left: 0; right: 0; bottom: 93px; display: none; gap: var(--s2); align-items: flex-end; padding: var(--s3) var(--s5); background: var(--bg); border-top: 1px solid var(--border); z-index: 90; }
+  .msg-composer.show { display: flex; }
+  .msg-composer textarea { flex: 1; min-height: 44px; max-height: 120px; resize: none; border: 1.5px solid var(--border); border-radius: 22px; padding: 10px 16px; font-family: var(--body); font-size: 16px; line-height: 1.4; color: var(--text); background: var(--surface); outline: none; }
+  .msg-composer textarea:focus { border-color: var(--teal); }
+  .msg-composer button { flex-shrink: 0; min-height: 44px; }
+  .tab.has-unread::after { content: ''; position: absolute; top: 6px; left: calc(50% + 8px); width: 9px; height: 9px; border-radius: 50%; background: var(--coral); }
+  .toast { position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--text); color: var(--bg); padding: 12px 18px; font-family: var(--body); font-size: 14px; font-weight: 600; border-radius: var(--r-pill); opacity: 0; transition: all 0.3s ease; z-index: 250; pointer-events: none; white-space: nowrap; box-shadow: var(--shadow-2); max-width: 90%; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute;" aria-hidden="true">
+  <defs>
+    <symbol id="ico-star" viewBox="0 0 24 24">
+      <path d="M12 1.5 L13.2 10.8 L22.5 12 L13.2 13.2 L12 22.5 L10.8 13.2 L1.5 12 L10.8 10.8 Z M5.5 5.5 L8 11 L5.5 12 L8 13 L5.5 18.5 L11 16 L12 18.5 L13 16 L18.5 18.5 L16 13 L18.5 12 L16 11 L18.5 5.5 L13 8 L12 5.5 L11 8 Z" fill="currentColor"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="phone">
+  <div class="app">
+
+    <div class="welcome" id="welcome">
+      <div class="logo-wrap">
+        <div class="logo-the">The</div>
+        <div class="logo-beacon">
+          <span>Beac</span>
+          <svg class="logo-star" aria-hidden="true"><use href="#ico-star"/></svg>
+          <span>n</span>
+        </div>
+      </div>
+      <div class="tag">A gathering place for the body of The Beacon.</div>
+      <div class="verse">
+        Behold, how good and how pleasant it is for brothers to dwell together in unity!
+        <cite>Psalm 133:1 LSB</cite>
+      </div>
+
+      <div class="auth-mode" id="authSignIn">
+        <div class="role-prompt">Sign in</div>
+        <div class="field"><label for="signinEmail">Email</label><input type="email" id="signinEmail" autocomplete="email" placeholder="you@example.com" /></div>
+        <div class="field"><label for="signinPassword">Password</label><input type="password" id="signinPassword" autocomplete="current-password" placeholder="••••••••" /></div>
+        <button class="submit-btn" id="signinBtn">Sign in</button>
+        <div class="auth-error" id="signinError"></div>
+        <div class="auth-switch">New to The Beacon? <button type="button" class="auth-link" id="goToSignUp">Create an account</button></div>
+      </div>
+
+      <div class="auth-mode" id="authSignUp" style="display:none;">
+        <div class="role-prompt">Create an account</div>
+        <div class="field"><label for="signupName">Your name</label><input type="text" id="signupName" autocomplete="name" placeholder="Jane Doe" /></div>
+        <div class="field"><label for="signupEmail">Email</label><input type="email" id="signupEmail" autocomplete="email" placeholder="you@example.com" /></div>
+        <div class="field"><label for="signupPassword">Password</label><input type="password" id="signupPassword" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" /></div>
+        <button class="submit-btn" id="signupBtn">Create account</button>
+        <div class="auth-error" id="signupError"></div>
+        <div class="auth-switch">Already have an account? <button type="button" class="auth-link" id="goToSignIn">Sign in</button></div>
+        <div class="footnote" style="margin-top: var(--s4);">Pastor Peter must approve your account before you can use the app.</div>
+      </div>
+
+      <div class="auth-mode" id="authPending" style="display:none;">
+        <div class="role-prompt">Waiting for approval</div>
+        <div class="tag" id="pendingMsg"></div>
+        <button class="submit-btn" id="pendingSignOutBtn">Sign out</button>
+      </div>
+
+      <div class="address"><strong>The Beacon</strong><br/>929 S. Westlake Ave, Los Angeles, CA 90006<br/>Worship: Sundays at 10:30am</div>
+    </div>
+
+    <div class="topbar">
+      <div class="topbar-row">
+        <div class="brand-mini">
+          <span class="word-the">The</span>
+          <span class="word">Beac</span>
+          <svg class="brand-star" aria-hidden="true"><use href="#ico-star"/></svg>
+          <span class="word">n</span>
+        </div>
+        <button class="theme-toggle" id="signOutBtn" aria-label="Sign out" style="display:none; margin-left:auto;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+        <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
+          <svg class="sun-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="moon-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+      <h1 id="topTitle">Body <span class="accent">Life.</span></h1>
+      <div class="sub" id="topSub">Welcome back &middot; what's happening</div>
+    </div>
+
+    <div class="scroll" id="scroll">
+      <div class="tab-content active" data-tab="home">
+        <div class="bento" id="bento"></div>
+        <div class="chips" id="annChips" style="margin-top:var(--s4);">
+          <button class="chip active" data-cat="all">All</button>
+          <button class="chip" data-cat="general">General</button>
+          <button class="chip" data-cat="missions">Missions</button>
+          <button class="chip" data-cat="men">Men</button>
+          <button class="chip" data-cat="women">Women</button>
+          <button class="chip" data-cat="youth">Youth</button>
+        </div>
+        <div id="approvalQueueWrap"></div>
+        <div class="section-head"><span class="label">Announcements</span><span class="count" id="annCount">4 posts</span></div>
+        <div id="annList"></div>
+      </div>
+      <div class="tab-content" data-tab="messages">
+        <div class="msg-list" id="msgList"></div>
+      </div>
+      <div class="tab-content" data-tab="events">
+        <div class="section-head"><span class="label">Upcoming gatherings</span></div>
+        <div id="evList"></div>
+      </div>
+      <div class="tab-content" data-tab="prayer">
+        <div class="chips" id="prayerChips">
+          <button class="chip active" data-pcat="all">All visible</button>
+          <button class="chip" data-pcat="church">Church-wide</button>
+          <button class="chip" data-pcat="members">Members</button>
+          <button class="chip" data-pcat="elders">Pastor only</button>
+          <button class="chip" data-pcat="praise">Praise reports</button>
+        </div>
+        <div class="section-head"><span class="label">Requests</span><span class="count" id="prCount"></span></div>
+        <div id="prList"></div>
+      </div>
+      <div class="tab-content" data-tab="people">
+        <div class="section-head"><span class="label">This week</span><span class="count">birthdays &amp; anniversaries</span></div>
+        <div id="bdayList"></div>
+        <div class="section-head"><span class="label">Coming up</span></div>
+        <div id="bdayLater"></div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true">
+      <div class="modal" id="composeModal">
+        <div class="modal-handle"></div>
+        <h2>New <span class="accent">Post</span></h2>
+        <div class="modal-sub" id="modalSub">What are you sharing with the body?</div>
+        <div class="compose-types">
+          <button class="compose-type selected" data-type="announcement"><div class="ct-name">Announcement</div><div class="ct-desc">News for the church</div></button>
+          <button class="compose-type" data-type="event"><div class="ct-name">Event</div><div class="ct-desc">Date, place, RSVP</div></button>
+          <button class="compose-type" data-type="prayer"><div class="ct-name">Prayer</div><div class="ct-desc">Request or praise</div></button>
+          <button class="compose-type" data-type="birthday"><div class="ct-name">Birthday</div><div class="ct-desc">Add to people calendar</div></button>
+        </div>
+        <div id="formFields"></div>
+        <button class="submit-btn" id="publishBtn">Publish</button>
+      </div>
+    </div>
+
+    <form class="msg-composer" id="msgComposer">
+      <textarea id="msgInput" rows="1" maxlength="2000" placeholder="Message the church..." aria-label="Message"></textarea>
+      <button type="submit" class="rsvp-btn" id="msgSend">Send</button>
+    </form>
+
+    <div class="tabbar" role="tablist">
+      <button class="tab active" data-tab="home" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</button>
+      <button class="tab" data-tab="messages" aria-label="Messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Messages</button>
+      <button class="tab" data-tab="events" aria-label="Calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Calendar</button>
+      <button class="tab compose" id="composeTab" style="display:none;" aria-label="New post"><div class="compose-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>Post</button>
+      <button class="tab" data-tab="prayer" aria-label="Prayer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-11a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 6.5-7 11-7 11z"/></svg>Prayer</button>
+      <button class="tab" data-tab="people" aria-label="People"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>People</button>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+const STORE_KEY = 'beacon:state:2026:v1';
+const THEME_KEY = 'beacon:theme';
+
+const initTheme = () => {
+  let saved;
+  try { saved = localStorage.getItem(THEME_KEY); } catch(e){}
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const theme = saved || (prefersDark ? 'dark' : 'light');
+  if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+};
+initTheme();
+document.getElementById('themeToggle').addEventListener('click', () => {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  if (isDark) { document.documentElement.removeAttribute('data-theme'); try { localStorage.setItem(THEME_KEY, 'light'); } catch(e){} }
+  else { document.documentElement.setAttribute('data-theme', 'dark'); try { localStorage.setItem(THEME_KEY, 'dark'); } catch(e){} }
+});
+
+document.getElementById('goToSignUp').addEventListener('click', () => {
+  document.getElementById('authSignIn').style.display = 'none';
+  document.getElementById('authSignUp').style.display = 'flex';
+  document.getElementById('signinError').textContent = '';
+});
+document.getElementById('goToSignIn').addEventListener('click', () => {
+  document.getElementById('authSignUp').style.display = 'none';
+  document.getElementById('authSignIn').style.display = 'flex';
+  document.getElementById('signupError').textContent = '';
+});
+
+// Old prototype builds cached demo data here; clear it from browsers that still have it.
+try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+const state = { role: null };
+
+const ROLE_PERMS = {
+  pastor:  { canPost: true,  canApprove: true,  seeMembers: true,  seeElders: true  },
+  leader:  { canPost: true,  canApprove: false, seeMembers: true,  seeElders: false },
+  member:  { canPost: false, canApprove: false, seeMembers: true,  seeElders: false },
+  visitor: { canPost: false, canApprove: false, seeMembers: false, seeElders: false },
+};
+
+let currentTab = 'home', annFilter = 'all', prayerFilter = 'all';
+function setTab(tab) {
+  currentTab = tab;
+  if (tab === 'messages') document.querySelector('.tab[data-tab="messages"]').classList.remove('has-unread');
+  document.getElementById('msgComposer').classList.toggle('show', tab === 'messages');
+  document.querySelectorAll('.tab[data-tab]').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.dataset.tab === tab));
+  const titles = {
+    home: { title: 'Body <span class="accent">Life.</span>', sub: 'Welcome back &middot; what\'s happening' },
+    events: { title: 'Gather <span class="accent">together.</span>', sub: 'Hebrews 10:25 &middot; not forsaking our assembling' },
+    prayer: { title: 'Bear <span class="accent">burdens.</span>', sub: 'Galatians 6:2 &middot; bear one another\'s burdens' },
+    people: { title: 'Our <span class="accent">people.</span>', sub: 'Romans 12:15 &middot; rejoice with those who rejoice' },
+    messages: { title: 'One <span class="accent">body.</span>', sub: 'Ephesians 4:15 &middot; speaking the truth in love' },
+  };
+  const t = titles[tab] || titles.home;
+  document.getElementById('topTitle').innerHTML = t.title;
+  document.getElementById('topSub').innerHTML = t.sub;
+  document.getElementById('scroll').scrollTop = 0;
+  render();
+}
+document.querySelectorAll('.tab[data-tab]').forEach(t => t.addEventListener('click', () => setTab(t.dataset.tab)));
+
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return { day: d.getDate(), mon: d.toLocaleString('en-US', { month: 'short' }).toUpperCase(), weekday: d.toLocaleString('en-US', { weekday: 'long' }), time: d.toLocaleString('en-US', { hour: 'numeric', minute: '2-digit' }) };
+}
+const AUDIENCE_LABELS = { church: 'Everyone', members: 'Members only' };
+const CATEGORY_LABELS = { general: 'General', missions: 'Missions', men: 'Men', women: 'Women', youth: 'Youth', worship: 'Worship', meals: 'Meals', building: 'Building', finance: 'Finance', 'prayer-night': 'Prayer Night' };
+const CATEGORY_VALUES = Object.keys(CATEGORY_LABELS);
+function emptyOrnament() { return `<svg class="ornament" viewBox="0 0 24 24"><use href="#ico-star"/></svg>`; }
+function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+function formatRelativeDate(iso) {
+  const d = new Date(iso);
+  const diffMs = Date.now() - d.getTime();
+  const min = 60000, hr = 60 * min, day = 24 * hr, week = 7 * day;
+  if (diffMs < min) return 'Just now';
+  if (diffMs < hr) { const n = Math.floor(diffMs / min); return `${n} minute${n === 1 ? '' : 's'} ago`; }
+  if (diffMs < day) { const n = Math.floor(diffMs / hr); return `${n} hour${n === 1 ? '' : 's'} ago`; }
+  if (diffMs < week) { const n = Math.floor(diffMs / day); return `${n} day${n === 1 ? '' : 's'} ago`; }
+  if (diffMs < 30 * day) { const n = Math.floor(diffMs / week); return `${n} week${n === 1 ? '' : 's'} ago`; }
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._timer); t._timer = setTimeout(() => t.classList.remove('show'), 3000); }
+
+function renderBento() {
+  const perms = ROLE_PERMS[state.role] || ROLE_PERMS.visitor;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const weekOut = new Date(today); weekOut.setDate(today.getDate() + 7);
+  const futureEvents = (eventsCache || []).filter(e => new Date(e.starts_at) >= today && !(e.audience === 'members' && !perms.seeMembers)).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
+  const nextEvent = futureEvents[0];
+  const nextEventF = nextEvent ? fmtDate(nextEvent.starts_at) : null;
+  const visiblePrayers = (prayersCache || []).length;
+  const bdaysThisWeek = (birthdaysCache || []).filter(b => { const next = nextOccurrence(b.date, today); return next >= today && next <= weekOut; }).length;
+  const bento = document.getElementById('bento');
+  bento.innerHTML = `
+    ${nextEvent ? `<div class="bento-tile feature span-2" data-target="events"><svg class="bt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><div><div class="bt-label">Next gathering</div><div class="bt-value">${escapeHtml(nextEvent.title)}</div></div><div class="bt-detail">${nextEventF.weekday}, ${nextEventF.mon} ${nextEventF.day} &middot; ${nextEventF.time} &middot; ${escapeHtml(nextEvent.place)}</div></div>` : ''}
+    <div class="bento-tile" data-target="prayer"><svg class="bt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21s-7-4.5-7-11a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 6.5-7 11-7 11z"/></svg><div><div class="bt-label">Prayer requests</div><div class="bt-value">${visiblePrayers}</div></div><div class="bt-detail" style="color:var(--text-tertiary);">visible to you</div></div>
+    <div class="bento-tile" data-target="people"><svg class="bt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg><div><div class="bt-label">This week</div><div class="bt-value">${bdaysThisWeek}</div></div><div class="bt-detail" style="color:var(--text-tertiary);">${bdaysThisWeek === 1 ? 'birthday' : 'birthdays'} &amp; anniversaries</div></div>
+  `;
+  bento.querySelectorAll('[data-target]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.target)));
+}
+
+let announcementsCache = null;
+async function renderAnnouncements() {
+  const container = document.getElementById('annList');
+  const countEl = document.getElementById('annCount');
+  if (!announcementsCache) {
+    container.innerHTML = `<div class="empty"><div class="msg">Loading announcements…</div></div>`;
+    countEl.textContent = '';
+    try {
+      const { data, error } = await window.sb
+        .from('announcements')
+        .select('id, title, body, audience, category, pinned, require_read, created_at, author:profiles!author_id(name)')
+        .order('pinned', { ascending: false })
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      announcementsCache = data || [];
+    } catch (err) {
+      console.error('Failed to load announcements:', err);
+      container.innerHTML = `<div class="empty"><div class="msg">Couldn't load announcements. ${escapeHtml(err.message || 'Please try again.')}</div></div>`;
+      countEl.textContent = '';
+      return;
+    }
+  }
+  const perms = ROLE_PERMS[state.role] || ROLE_PERMS.visitor;
+  const list = announcementsCache.filter(a => {
+    if (a.audience === 'members' && !perms.seeMembers) return false;
+    if (annFilter === 'all') return true;
+    return a.category === annFilter;
+  });
+  countEl.textContent = `${list.length} ${list.length === 1 ? 'post' : 'posts'}`;
+  if (list.length === 0) { container.innerHTML = `<div class="empty">${emptyOrnament()}<div class="msg">No announcements in this category.</div></div>`; return; }
+  container.innerHTML = list.map((a, i) => {
+    const authorName = (a.author && a.author.name) || 'Unknown';
+    const dateStr = formatRelativeDate(a.created_at);
+    const memberPill = a.audience === 'members' ? `<span class="audience-tag members">Members only</span>` : '';
+    const categoryPill = (a.category && a.category !== 'general') ? `<span class="category-tag">${escapeHtml(CATEGORY_LABELS[a.category] || a.category)}</span>` : '';
+    return `<div class="card ${a.pinned ? 'pinned' : ''}" style="animation-delay:${i * 0.04}s;"><div class="card-header">${a.pinned ? '<span class="pin-tag"><svg viewBox="0 0 24 24"><use href="#ico-star"/></svg> Pinned</span>' : ''}${memberPill}${categoryPill}${a.require_read ? '<span class="req-tag">Required reading</span>' : ''}</div><h2>${escapeHtml(a.title)}</h2><div class="body-text">${escapeHtml(a.body)}</div><div class="footer"><span class="author">${escapeHtml(authorName)} &middot; ${escapeHtml(dateStr)}</span></div></div>`;
+  }).join('');
+}
+
+let pendingApprovalsCache = null;
+async function loadPendingApprovals() {
+  const { data, error } = await window.sb
+    .from('profiles')
+    .select('id, name, email, created_at')
+    .eq('role', 'pending')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+async function renderApprovalQueue() {
+  const wrap = document.getElementById('approvalQueueWrap');
+  const perms = ROLE_PERMS[state.role] || ROLE_PERMS.visitor;
+  if (!perms.canApprove) { wrap.innerHTML = ''; return; }
+  if (!pendingApprovalsCache) {
+    wrap.innerHTML = `<div class="approval-panel"><h3><svg viewBox="0 0 24 24"><use href="#ico-star"/></svg> Membership requests</h3><div class="sub">Loading…</div></div>`;
+    try {
+      pendingApprovalsCache = await loadPendingApprovals();
+    } catch (err) {
+      console.error('Failed to load pending approvals:', err);
+      wrap.innerHTML = `<div class="approval-panel"><h3><svg viewBox="0 0 24 24"><use href="#ico-star"/></svg> Membership requests</h3><div class="sub">Couldn't load. ${escapeHtml(err.message || 'Please try again.')}</div></div>`;
+      return;
+    }
+  }
+  if (pendingApprovalsCache.length === 0) { wrap.innerHTML = ''; return; }
+  wrap.innerHTML = `<div class="approval-panel"><h3><svg viewBox="0 0 24 24"><use href="#ico-star"/></svg> Membership requests</h3><div class="sub">Awaiting approval (${pendingApprovalsCache.length})</div>${pendingApprovalsCache.map(p => `<div class="approval-row"><div><div class="name">${escapeHtml(p.name || 'Unknown')}</div><div class="vouched">${escapeHtml(p.email || '')} &middot; Signed up ${escapeHtml(formatRelativeDate(p.created_at))}</div></div><div class="approval-actions"><button class="approve" data-approve-member="${p.id}">Member</button><button class="approve" data-approve-leader="${p.id}">Leader</button><button class="approve" data-approve-pastor="${p.id}">Pastor</button><button class="deny" data-hold="${p.id}">Hold</button></div></div>`).join('')}</div>`;
+  wrap.querySelectorAll('[data-approve-member]').forEach(b => b.addEventListener('click', () => setMemberRole(b.dataset.approveMember, 'member', 'Approved as member.')));
+  wrap.querySelectorAll('[data-approve-leader]').forEach(b => b.addEventListener('click', () => setMemberRole(b.dataset.approveLeader, 'leader', 'Approved as leader.')));
+  wrap.querySelectorAll('[data-approve-pastor]').forEach(b => b.addEventListener('click', () => {
+    if (!confirm('Make this person a pastor? Pastors can approve people and see pastor-only prayers.')) return;
+    setMemberRole(b.dataset.approvePastor, 'pastor', 'Approved as pastor.');
+  }));
+  wrap.querySelectorAll('[data-hold]').forEach(b => b.addEventListener('click', () => setMemberRole(b.dataset.hold, 'held', 'On hold. They\'ll see an on-hold message.')));
+}
+// Approve as member, leader or pastor, or put on hold. All are saved to profiles.role,
+// so a held person no longer comes back on reload. Only pastors pass the RLS policy;
+// asking for the updated row back makes a silent RLS refusal visible as an error.
+async function setMemberRole(profileId, role, okMsg) {
+  if (!pendingApprovalsCache) return;
+  const profile = pendingApprovalsCache.find(p => p.id === profileId);
+  if (!profile) return;
+  pendingApprovalsCache = pendingApprovalsCache.filter(p => p.id !== profileId);
+  renderApprovalQueue();
+  try {
+    const { data, error } = await window.sb.from('profiles').update({ role }).eq('id', profileId).select('id');
+    if (error) throw error;
+    if (!data || data.length === 0) throw new Error('Not permitted');
+    toast(okMsg);
+  } catch (err) {
+    console.error('Role change failed:', err);
+    pendingApprovalsCache.push(profile);
+    pendingApprovalsCache.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    renderApprovalQueue();
+    toast('Couldn\'t save. Please try again.');
+  }
+}
+
+let eventsCache = null;
+async function loadEvents() {
+  // Today's events stay visible for the whole day; anything earlier is history.
+  const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+  const { data: events, error } = await window.sb
+    .from('events')
+    .select('id, title, starts_at, place, audience, category, event_rsvps(count)')
+    .gte('starts_at', todayStart.toISOString())
+    .order('starts_at', { ascending: true });
+  if (error) throw error;
+  const userId = window.currentUser?.id;
+  let mine = new Set();
+  if (userId && events && events.length > 0) {
+    const { data: myRsvps, error: myErr } = await window.sb
+      .from('event_rsvps')
+      .select('event_id')
+      .eq('user_id', userId);
+    if (myErr) throw myErr;
+    mine = new Set((myRsvps || []).map(r => r.event_id));
+  }
+  return (events || []).map(e => ({
+    id: e.id,
+    title: e.title,
+    starts_at: e.starts_at,
+    place: e.place,
+    audience: e.audience,
+    category: e.category,
+    rsvp_count: (e.event_rsvps && e.event_rsvps[0] && e.event_rsvps[0].count) || 0,
+    rsvped: mine.has(e.id),
+  }));
+}
+async function renderEvents() {
+  const container = document.getElementById('evList');
+  if (!eventsCache) {
+    container.innerHTML = `<div class="empty"><div class="msg">Loading events…</div></div>`;
+    try {
+      eventsCache = await loadEvents();
+    } catch (err) {
+      console.error('Failed to load events:', err);
+      container.innerHTML = `<div class="empty"><div class="msg">Couldn't load events. ${escapeHtml(err.message || 'Please try again.')}</div></div>`;
+      return;
+    }
+    renderBento();
+  }
+  const perms = ROLE_PERMS[state.role] || ROLE_PERMS.visitor;
+  const list = eventsCache.filter(e => !(e.audience === 'members' && !perms.seeMembers));
+  if (list.length === 0) { container.innerHTML = `<div class="empty">${emptyOrnament()}<div class="msg">No upcoming events.</div></div>`; return; }
+  container.innerHTML = list.map((e, i) => {
+    const f = fmtDate(e.starts_at);
+    const memberPill = e.audience === 'members' ? `<span class="audience-tag members">Members only</span>` : '';
+    const categoryPill = (e.category && e.category !== 'general') ? `<span class="category-tag">${escapeHtml(CATEGORY_LABELS[e.category] || e.category)}</span>` : '';
+    const tags = (memberPill || categoryPill) ? `<div class="event-tags" style="display:flex;gap:6px;margin-bottom:6px;">${memberPill}${categoryPill}</div>` : '';
+    return `<div class="event-card" style="animation-delay:${i * 0.04}s;"><div class="event-date"><div class="month">${f.mon}</div><div class="day">${f.day}</div></div><div class="event-info">${tags}<h3>${escapeHtml(e.title)}</h3><div class="when">${f.weekday}, ${f.time}</div><div class="where">${escapeHtml(e.place)}</div><div class="rsvp-row"><button class="rsvp-btn ${e.rsvped ? 'going' : ''}" data-rsvp="${e.id}">${e.rsvped ? '&check; Going' : 'RSVP'}</button><span class="rsvp-count" data-rsvp-count="${e.id}">${e.rsvp_count} going</span></div></div></div>`;
+  }).join('');
+  container.querySelectorAll('[data-rsvp]').forEach(b => b.addEventListener('click', () => toggleRsvp(b.dataset.rsvp)));
+}
+// Ignore taps while a save for the same item is still in flight; a double-tap used to
+// send two writes and leave the optimistic count off by one.
+const rsvpInFlight = new Set();
+async function toggleRsvp(eventId) {
+  if (!window.currentUser?.id) { toast('Sign in to RSVP.'); return; }
+  if (!eventsCache) return;
+  const ev = eventsCache.find(e => e.id === eventId);
+  if (!ev) return;
+  if (rsvpInFlight.has(eventId)) return;
+  rsvpInFlight.add(eventId);
+  const wasGoing = ev.rsvped;
+  const userId = window.currentUser.id;
+  ev.rsvped = !wasGoing;
+  ev.rsvp_count += wasGoing ? -1 : 1;
+  updateRsvpUI(ev);
+  renderBento();
+  toast(wasGoing ? 'RSVP withdrawn.' : 'RSVP\'d.');
+  try {
+    if (wasGoing) {
+      const { error } = await window.sb.from('event_rsvps').delete().eq('event_id', eventId).eq('user_id', userId);
+      if (error) throw error;
+    } else {
+      const { error } = await window.sb.from('event_rsvps').insert({ event_id: eventId, user_id: userId });
+      if (error) throw error;
+    }
+  } catch (err) {
+    console.error('RSVP failed:', err);
+    ev.rsvped = wasGoing;
+    ev.rsvp_count += wasGoing ? 1 : -1;
+    updateRsvpUI(ev);
+    renderBento();
+    toast('Couldn\'t save RSVP. Please try again.');
+  } finally {
+    rsvpInFlight.delete(eventId);
+  }
+}
+function updateRsvpUI(ev) {
+  const btn = document.querySelector(`[data-rsvp="${ev.id}"]`);
+  const cnt = document.querySelector(`[data-rsvp-count="${ev.id}"]`);
+  if (btn) { btn.classList.toggle('going', ev.rsvped); btn.innerHTML = ev.rsvped ? '&check; Going' : 'RSVP'; }
+  if (cnt) cnt.textContent = `${ev.rsvp_count} going`;
+}
+
+const PRIVACY_LABELS = { church: 'Church-wide', members: 'Members only', elders: 'Pastor only', praise: 'Praise' };
+let prayersCache = null;
+// Reads go through the prayer_feed view, never the prayers table. The view leaves the
+// author's name out of anonymous prayers and applies the pastor-only rule in the database.
+async function loadPrayers() {
+  const { data, error } = await window.sb
+    .from('prayer_feed')
+    .select('id, request, privacy, anonymous, created_at, author_name, is_mine, response_count, prayed_by_me')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data || []).map(p => ({ ...p, author_name: p.author_name || 'Unknown' }));
+}
+async function renderPrayer() {
+  const container = document.getElementById('prList');
+  const countEl = document.getElementById('prCount');
+  if (!prayersCache) {
+    container.innerHTML = `<div class="empty"><div class="msg">Loading prayer requests…</div></div>`;
+    countEl.textContent = '';
+    try {
+      prayersCache = await loadPrayers();
+    } catch (err) {
+      console.error('Failed to load prayers:', err);
+      container.innerHTML = `<div class="empty"><div class="msg">Couldn't load prayer requests. ${escapeHtml(err.message || 'Please try again.')}</div></div>`;
+      countEl.textContent = '';
+      return;
+    }
+    renderBento();
+  }
+  const list = prayersCache.filter(p => prayerFilter === 'all' ? true : p.privacy === prayerFilter);
+  countEl.textContent = `${list.length} ${list.length === 1 ? 'request' : 'requests'}`;
+  if (list.length === 0) { container.innerHTML = `<div class="empty">${emptyOrnament()}<div class="msg">Nothing in this view.</div></div>`; return; }
+  container.innerHTML = list.map((p, i) => {
+    const who = p.anonymous ? 'Anonymous' : p.author_name;
+    const when = formatRelativeDate(p.created_at);
+    return `<div class="prayer-card ${p.privacy === 'elders' ? 'confidential' : ''} ${p.privacy === 'praise' ? 'praise' : ''}" style="animation-delay:${i * 0.04}s;"><div class="prayer-meta"><span class="privacy-tag ${p.privacy}">${PRIVACY_LABELS[p.privacy]}</span><span class="when">${escapeHtml(when)}</span></div><div class="request">${escapeHtml(p.request)}</div><div class="who">&mdash; ${escapeHtml(who)}</div><div class="prayer-actions"><button class="prayer-action ${p.prayed_by_me ? 'active' : ''}" data-pray="${p.id}">${p.prayed_by_me ? '&check; Prayed' : 'I\'m praying'} (<span data-pray-count="${p.id}">${p.response_count}</span>)</button></div></div>`;
+  }).join('');
+  container.querySelectorAll('[data-pray]').forEach(b => b.addEventListener('click', () => togglePray(b.dataset.pray)));
+}
+const prayInFlight = new Set();
+async function togglePray(prayerId) {
+  if (!window.currentUser?.id) { toast('Sign in to mark as praying.'); return; }
+  if (!prayersCache) return;
+  const p = prayersCache.find(x => x.id === prayerId);
+  if (!p) return;
+  if (prayInFlight.has(prayerId)) return;
+  prayInFlight.add(prayerId);
+  const wasPraying = p.prayed_by_me;
+  const userId = window.currentUser.id;
+  p.prayed_by_me = !wasPraying;
+  p.response_count += wasPraying ? -1 : 1;
+  updatePrayUI(p);
+  if (!wasPraying) toast('Marked as prayed. The body is bearing this with you.');
+  try {
+    if (wasPraying) {
+      const { error } = await window.sb.from('prayer_responses').delete().eq('prayer_id', prayerId).eq('user_id', userId);
+      if (error) throw error;
+    } else {
+      const { error } = await window.sb.from('prayer_responses').insert({ prayer_id: prayerId, user_id: userId });
+      if (error) throw error;
+    }
+  } catch (err) {
+    console.error('Prayer response failed:', err);
+    p.prayed_by_me = wasPraying;
+    p.response_count += wasPraying ? 1 : -1;
+    updatePrayUI(p);
+    toast('Couldn\'t save. Please try again.');
+  } finally {
+    prayInFlight.delete(prayerId);
+  }
+}
+function updatePrayUI(p) {
+  const btn = document.querySelector(`[data-pray="${p.id}"]`);
+  const cnt = document.querySelector(`[data-pray-count="${p.id}"]`);
+  if (btn) { btn.classList.toggle('active', p.prayed_by_me); btn.innerHTML = `${p.prayed_by_me ? '&check; Prayed' : 'I\'m praying'} (<span data-pray-count="${p.id}">${p.response_count}</span>)`; }
+  else if (cnt) cnt.textContent = `${p.response_count}`;
+}
+
+let birthdaysCache = null;
+async function loadBirthdays() {
+  const { data, error } = await window.sb
+    .from('birthdays')
+    .select('id, name, date, kind');
+  if (error) throw error;
+  return data || [];
+}
+function nextOccurrence(dateStr, today) {
+  const [, m, d] = dateStr.split('-').map(Number);
+  const candidate = new Date(today.getFullYear(), m - 1, d);
+  if (candidate < today) candidate.setFullYear(today.getFullYear() + 1);
+  return candidate;
+}
+async function renderBirthdays() {
+  const listEl = document.getElementById('bdayList');
+  const laterEl = document.getElementById('bdayLater');
+  if (!birthdaysCache) {
+    listEl.innerHTML = `<div class="empty"><div class="msg">Loading…</div></div>`;
+    laterEl.innerHTML = '';
+    try {
+      birthdaysCache = await loadBirthdays();
+    } catch (err) {
+      console.error('Failed to load birthdays:', err);
+      listEl.innerHTML = `<div class="empty"><div class="msg">Couldn't load birthdays. ${escapeHtml(err.message || 'Please try again.')}</div></div>`;
+      laterEl.innerHTML = '';
+      return;
+    }
+    renderBento();
+  }
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const weekOut = new Date(today); weekOut.setDate(today.getDate() + 7);
+  const enriched = birthdaysCache
+    .map(b => ({ ...b, _next: nextOccurrence(b.date, today) }))
+    .sort((a, b) => a._next - b._next);
+  const thisWeek = enriched.filter(b => b._next >= today && b._next <= weekOut);
+  const later = enriched.filter(b => b._next > weekOut);
+  const renderRow = b => {
+    const f = fmtDate(b._next);
+    return `<div class="birthday-row"><div class="bday-date"><div class="num">${f.day}</div><div class="mon">${f.mon}</div></div><div class="bday-info"><div class="name">${escapeHtml(b.name)}</div><div class="kind">${b.kind === 'anniversary' ? 'Wedding anniversary' : 'Birthday'}</div></div></div>`;
+  };
+  listEl.innerHTML = thisWeek.length ? thisWeek.map(renderRow).join('') : `<div class="empty">${emptyOrnament()}<div class="msg">Nothing this week.</div></div>`;
+  laterEl.innerHTML = later.length ? later.map(renderRow).join('') : '';
+}
+
+function render() { renderBento(); renderApprovalQueue(); renderAnnouncements(); renderEvents(); renderPrayer(); renderBirthdays(); renderMessages(); }
+
+document.getElementById('annChips').addEventListener('click', e => { if (!e.target.dataset.cat) return; document.querySelectorAll('#annChips .chip').forEach(c => c.classList.remove('active')); e.target.classList.add('active'); annFilter = e.target.dataset.cat; renderAnnouncements(); });
+document.getElementById('prayerChips').addEventListener('click', e => { if (!e.target.dataset.pcat) return; document.querySelectorAll('#prayerChips .chip').forEach(c => c.classList.remove('active')); e.target.classList.add('active'); prayerFilter = e.target.dataset.pcat; renderPrayer(); });
+
+let composeType = 'announcement', composeAudience = ['church'], composeCategory = 'general';
+const FORM_TEMPLATES = {
+  announcement: () => `<div class="field"><label>Title</label><input id="f_title" placeholder="Members' meeting Sunday" /></div><div class="field"><label>Body</label><textarea id="f_body" placeholder="Write a clear, brief note..."></textarea></div><div class="field"><label>Audience &mdash; who sees this?</label><div class="audience-grid" id="audGrid">${audienceChips()}</div></div><div class="field"><label>Category</label>${categoryDropdown()}</div><div class="toggle-row"><div class="lab">Pin to top<small>Stays at the top of the feed</small></div><div class="switch" id="f_pin"></div></div><div class="toggle-row"><div class="lab">Required reading<small>Adds a Required reading tag</small></div><div class="switch" id="f_req"></div></div>`,
+  event: () => `<div class="field"><label>Event title</label><input id="f_title" placeholder="Men's breakfast" /></div><div class="field"><div class="row"><div><label>Date</label><input id="f_date" type="date" /></div><div><label>Time</label><input id="f_time" type="time" /></div></div></div><div class="field"><label>Location</label><input id="f_place" placeholder="Sanctuary" /></div><div class="field"><label>Audience</label><div class="audience-grid" id="audGrid">${audienceChips()}</div></div><div class="field"><label>Category</label>${categoryDropdown()}</div>`,
+  prayer: () => `<div class="field"><label>Request</label><textarea id="f_body" placeholder="Be specific. The body wants to pray well."></textarea></div><div class="field"><label>Visibility</label><div class="audience-grid" id="audGrid">${audienceChip('church', 'Church-wide')}${audienceChip('members', 'Members only')}${audienceChip('elders', 'Pastor only')}${audienceChip('praise', 'Praise report')}</div></div><div class="toggle-row"><div class="lab">Anonymous<small>Hide your name from the post</small></div><div class="switch" id="f_anon"></div></div>`,
+  birthday: () => `<div class="field"><label>Name</label><input id="f_title" placeholder="Jane D." /></div><div class="field"><div class="row"><div><label>Date</label><input id="f_date" type="date" /></div><div><label>Type</label><select id="f_kind"><option value="birthday">Birthday</option><option value="anniversary">Anniversary</option></select></div></div></div>`,
+};
+function audienceChip(val, label) { const sel = composeAudience.includes(val) ? 'selected' : ''; return `<button class="aud-chip ${sel}" data-aud="${val}">${label}</button>`; }
+function audienceChips() {
+  const isPastor = window.currentUser && window.currentUser.role === 'pastor';
+  return `${audienceChip('church', 'Everyone')}${isPastor ? audienceChip('members', 'Members only') : ''}`;
+}
+// Mirrors the announcements_insert / events_insert policies: pastors may use any category,
+// leaders may use 'general' plus their scopes, others only their scopes.
+function allowedCategories() {
+  const u = window.currentUser || {};
+  if (u.role === 'pastor') return CATEGORY_VALUES;
+  const scopes = Array.isArray(u.scopes) ? u.scopes : [];
+  return CATEGORY_VALUES.filter(v => (u.role === 'leader' && v === 'general') || scopes.includes(v));
+}
+function categoryDropdown() {
+  return `<select id="f_category">${allowedCategories().map(v => `<option value="${v}"${v === composeCategory ? ' selected' : ''}>${CATEGORY_LABELS[v]}</option>`).join('')}</select>`;
+}
+function openCompose() { composeType = 'announcement'; composeAudience = ['church']; composeCategory = 'general'; document.querySelectorAll('.compose-type').forEach(t => t.classList.toggle('selected', t.dataset.type === composeType)); buildForm(); document.getElementById('modalOverlay').classList.add('show'); }
+function closeCompose() { document.getElementById('modalOverlay').classList.remove('show'); }
+function buildForm() {
+  document.getElementById('formFields').innerHTML = FORM_TEMPLATES[composeType]();
+  document.querySelectorAll('#formFields .switch').forEach(s => s.addEventListener('click', () => s.classList.toggle('on')));
+  const grid = document.getElementById('audGrid');
+  if (grid) grid.addEventListener('click', e => { if (!e.target.dataset.aud) return; composeAudience = [e.target.dataset.aud]; grid.querySelectorAll('.aud-chip').forEach(c => c.classList.toggle('selected', composeAudience.includes(c.dataset.aud))); });
+  const catSel = document.getElementById('f_category');
+  if (catSel) { composeCategory = catSel.value; catSel.addEventListener('change', () => { composeCategory = catSel.value; }); }
+  const subs = { announcement: 'A note for the body. Keep it clear and brief.', event: 'A gathering with date, place, and RSVP.', prayer: 'Bear one another\'s burdens. Be specific.', birthday: 'Add to the people calendar.' };
+  document.getElementById('modalSub').textContent = subs[composeType];
+}
+document.querySelectorAll('.compose-type').forEach(b => b.addEventListener('click', () => { composeType = b.dataset.type; composeAudience = ['church']; composeCategory = 'general'; document.querySelectorAll('.compose-type').forEach(t => t.classList.toggle('selected', t.dataset.type === composeType)); buildForm(); }));
+document.getElementById('publishBtn').addEventListener('click', publish);
+document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay') closeCompose(); });
+
+async function publish() {
+  if (composeType === 'announcement') {
+    const title = document.getElementById('f_title').value.trim(), body = document.getElementById('f_body').value.trim();
+    if (!title || !body) { toast('Title and body are required.'); return; }
+    if (!window.currentUser?.id) { toast('You must be signed in to post.'); return; }
+    const publishBtn = document.getElementById('publishBtn');
+    publishBtn.disabled = true;
+    try {
+      const { error } = await window.sb.from('announcements').insert({
+        title,
+        body,
+        audience: composeAudience[0] || 'church',
+        category: composeCategory,
+        author_id: window.currentUser.id,
+        pinned: document.getElementById('f_pin').classList.contains('on'),
+        require_read: document.getElementById('f_req').classList.contains('on'),
+      });
+      if (error) { toast('Failed to publish: ' + error.message); return; }
+    } catch (err) {
+      console.error('Publish failed:', err);
+      toast('Failed to publish. Please try again.');
+      return;
+    } finally {
+      publishBtn.disabled = false;
+    }
+    closeCompose();
+    toast('Published.');
+    announcementsCache = null;
+    setTab('home');
+    return;
+  }
+  if (composeType === 'event') {
+    const title = document.getElementById('f_title').value.trim();
+    const date = document.getElementById('f_date').value;
+    const time = document.getElementById('f_time').value || '10:30';
+    const place = document.getElementById('f_place').value.trim();
+    if (!title || !date || !place) { toast('Title, date, and location are required.'); return; }
+    if (!window.currentUser?.id) { toast('You must be signed in to post.'); return; }
+    const publishBtn = document.getElementById('publishBtn');
+    publishBtn.disabled = true;
+    try {
+      const { error } = await window.sb.from('events').insert({
+        title,
+        starts_at: new Date(`${date}T${time}`).toISOString(),
+        place,
+        audience: composeAudience[0] || 'church',
+        category: composeCategory,
+        created_by: window.currentUser.id,
+      });
+      if (error) { toast('Failed to publish: ' + error.message); return; }
+    } catch (err) {
+      console.error('Publish failed:', err);
+      toast('Failed to publish. Please try again.');
+      return;
+    } finally {
+      publishBtn.disabled = false;
+    }
+    closeCompose();
+    toast('Published.');
+    eventsCache = null;
+    setTab('events');
+    return;
+  }
+  if (composeType === 'prayer') {
+    const body = document.getElementById('f_body').value.trim();
+    if (!body) { toast('Please share what to pray for.'); return; }
+    if (!window.currentUser?.id) { toast('You must be signed in to post.'); return; }
+    const anonymous = document.getElementById('f_anon').classList.contains('on');
+    const publishBtn = document.getElementById('publishBtn');
+    publishBtn.disabled = true;
+    try {
+      const { error } = await window.sb.from('prayers').insert({
+        request: body,
+        privacy: composeAudience[0] || 'church',
+        author_id: window.currentUser.id,
+        anonymous,
+      });
+      if (error) { toast('Failed to publish: ' + error.message); return; }
+    } catch (err) {
+      console.error('Publish failed:', err);
+      toast('Failed to publish. Please try again.');
+      return;
+    } finally {
+      publishBtn.disabled = false;
+    }
+    closeCompose();
+    toast('Published.');
+    prayersCache = null;
+    setTab('prayer');
+    return;
+  }
+  if (composeType === 'birthday') {
+    const name = document.getElementById('f_title').value.trim();
+    const date = document.getElementById('f_date').value;
+    const kind = document.getElementById('f_kind').value;
+    if (!name || !date) { toast('Name and date are required.'); return; }
+    if (!window.currentUser?.id) { toast('You must be signed in to post.'); return; }
+    const publishBtn = document.getElementById('publishBtn');
+    publishBtn.disabled = true;
+    try {
+      const { error } = await window.sb.from('birthdays').insert({ name, date, kind });
+      if (error) { toast('Failed to publish: ' + error.message); return; }
+    } catch (err) {
+      console.error('Publish failed:', err);
+      toast('Failed to publish. Please try again.');
+      return;
+    } finally {
+      publishBtn.disabled = false;
+    }
+    closeCompose();
+    toast('Published.');
+    birthdaysCache = null;
+    setTab('people');
+    return;
+  }
+}
+
+function setupRole() {
+  const perms = ROLE_PERMS[state.role] || ROLE_PERMS.visitor;
+  document.getElementById('composeTab').style.display = perms.canPost ? '' : 'none';
+  // Leaders only ever see their own pastor-only prayers, so the filter chip is for pastors.
+  document.querySelector('#prayerChips [data-pcat="elders"]').style.display = state.role === 'pastor' ? '' : 'none';
+}
+document.getElementById('composeTab').addEventListener('click', openCompose);
+
+// ---- Messages: one church-wide thread, live via Supabase Realtime ----------------
+let messagesCache = null, memberNames = {};
+async function loadMemberNames() {
+  const { data, error } = await window.sb.from('member_names').select('id, name');
+  if (error) throw error;
+  memberNames = Object.fromEntries((data || []).map(n => [n.id, n.name]));
+}
+async function loadMessages() {
+  const [{ data, error }] = await Promise.all([
+    window.sb.from('messages').select('id, body, author_id, created_at').order('created_at', { ascending: false }).limit(200),
+    loadMemberNames(),
+  ]);
+  if (error) throw error;
+  return (data || []).reverse();
+}
+function fmtMsgTime(iso) {
+  const d = new Date(iso), now = new Date();
+  const time = d.toLocaleString('en-US', { hour: 'numeric', minute: '2-digit' });
+  if (d.toDateString() === now.toDateString()) return time;
+  return `${d.toLocaleString('en-US', { month: 'short', day: 'numeric' })}, ${time}`;
+}
+function scrollMessagesToEnd() {
+  if (currentTab !== 'messages') return;
+  const sc = document.getElementById('scroll');
+  sc.scrollTop = sc.scrollHeight;
+}
+async function renderMessages() {
+  const list = document.getElementById('msgList');
+  if (!messagesCache) {
+    list.innerHTML = `<div class="empty"><div class="msg">Loading messages…</div></div>`;
+    try {
+      messagesCache = await loadMessages();
+    } catch (err) {
+      console.error('Failed to load messages:', err);
+      list.innerHTML = `<div class="empty"><div class="msg">Couldn't load messages. ${escapeHtml(err.message || 'Please try again.')}</div></div>`;
+      return;
+    }
+  }
+  if (messagesCache.length === 0) {
+    list.innerHTML = `<div class="empty">${emptyOrnament()}<div class="msg">No messages yet. Say hello to the church.</div></div>`;
+    return;
+  }
+  const me = window.currentUser?.id, isPastor = state.role === 'pastor';
+  list.innerHTML = messagesCache.map(m => {
+    const mine = m.author_id === me;
+    const who = mine ? '' : `<div class="who">${escapeHtml(memberNames[m.author_id] || 'Former member')}</div>`;
+    const del = (mine || isPastor) ? `<button class="del" data-del-msg="${m.id}">Delete</button>` : '';
+    return `<div class="msg ${mine ? 'mine' : ''}">${who}<div class="bubble">${escapeHtml(m.body)}</div><div class="meta">${escapeHtml(fmtMsgTime(m.created_at))}${del}</div></div>`;
+  }).join('');
+  list.querySelectorAll('[data-del-msg]').forEach(b => b.addEventListener('click', () => deleteMessage(Number(b.dataset.delMsg))));
+  scrollMessagesToEnd();
+}
+async function onMessageInsert(m) {
+  if (!messagesCache || messagesCache.some(x => x.id === m.id)) return;
+  if (!memberNames[m.author_id]) { try { await loadMemberNames(); } catch (e) {} }
+  messagesCache.push(m);
+  if (currentTab === 'messages') renderMessages();
+  else if (m.author_id !== window.currentUser?.id) document.querySelector('.tab[data-tab="messages"]').classList.add('has-unread');
+}
+function onMessageDelete(id) {
+  if (!messagesCache) return;
+  messagesCache = messagesCache.filter(x => x.id !== id);
+  if (currentTab === 'messages') renderMessages();
+}
+async function deleteMessage(id) {
+  if (!confirm('Delete this message for everyone?')) return;
+  try {
+    const { data, error } = await window.sb.from('messages').delete().eq('id', id).select('id');
+    if (error) throw error;
+    if (!data || data.length === 0) throw new Error('Not permitted');
+    onMessageDelete(id);
+  } catch (err) {
+    console.error('Delete failed:', err);
+    toast('Couldn\'t delete. Please try again.');
+  }
+}
+function subscribeMessages() {
+  window.sb.channel('church-messages')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => onMessageInsert(p.new))
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, p => onMessageDelete(p.old.id))
+    .subscribe();
+}
+const msgInput = document.getElementById('msgInput');
+msgInput.addEventListener('input', () => { msgInput.style.height = 'auto'; msgInput.style.height = Math.min(msgInput.scrollHeight, 120) + 'px'; });
+msgInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('msgComposer').requestSubmit(); } });
+document.getElementById('msgComposer').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = msgInput.value.trim();
+  if (!body || !window.currentUser?.id) return;
+  const btn = document.getElementById('msgSend');
+  btn.disabled = true;
+  try {
+    const { data, error } = await window.sb.from('messages')
+      .insert({ body, author_id: window.currentUser.id })
+      .select('id, body, author_id, created_at').single();
+    if (error) throw error;
+    msgInput.value = ''; msgInput.style.height = 'auto';
+    await onMessageInsert(data);
+  } catch (err) {
+    console.error('Send failed:', err);
+    toast('Couldn\'t send. Please try again.');
+  } finally {
+    btn.disabled = false;
+    msgInput.focus();
+  }
+});
+
+// Installable app: the service worker only registers on https (or localhost while testing).
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(err => console.error('Service worker failed:', err));
+}
+
+// First render happens in bootstrapSession(), once the Supabase client exists and the session is known.
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+<script>
+  const APP_CONFIG = {
+    // Supabase project 'beacon' (ref klpqkdlafqpyaanejmha) in the iambrianoh GitHub-login account.
+    // The publishable key is meant to be public; access is enforced by RLS in supabase/schema.sql.
+    supabaseUrl: 'https://klpqkdlafqpyaanejmha.supabase.co',
+    supabaseAnonKey: 'sb_publishable_V5b1v3LQbLSAi6OuPQuvjw_QWn8aYjz',
+    appName: 'The Beacon',
+  };
+  if (!window.supabase) {
+    document.getElementById('signinError').textContent = 'Couldn\'t load the app. Check your connection and reload.';
+    throw new Error('supabase-js failed to load');
+  }
+  window.sb = window.supabase.createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey);
+  window.currentUser = null;
+  // Who gets past the waiting screen. pending and held wait; everyone approved is in.
+  const APPROVED_ROLES = ['member', 'leader', 'pastor'];
+  function showPendingScreen(profile) {
+    document.getElementById('authSignIn').style.display = 'none';
+    document.getElementById('authSignUp').style.display = 'none';
+    document.getElementById('authPending').style.display = 'flex';
+    const who = profile.name ? `Thanks, ${profile.name}. ` : 'Thanks. ';
+    document.getElementById('pendingMsg').textContent = profile.role === 'held'
+      ? `${who}Your account is on hold. Please speak with Pastor Peter.`
+      : `${who}Pastor Peter needs to approve your account before you can use the app. Please check back later.`;
+    document.getElementById('welcome').classList.remove('hide');
+  }
+  document.getElementById('pendingSignOutBtn').addEventListener('click', async () => {
+    try { await window.sb.auth.signOut(); } catch (err) { console.error('Sign out failed:', err); }
+    window.location.reload();
+  });
+
+  (async function bootstrapSession() {
+    const welcome = document.getElementById('welcome');
+    try {
+      const { data: { session } } = await window.sb.auth.getSession();
+      if (!session) {
+        window.currentUser = null;
+        state.role = null;
+        welcome.classList.remove('hide');
+        return;
+      }
+      const { data: profile, error } = await window.sb
+        .from('profiles')
+        .select('id, name, email, role, scopes')
+        .eq('id', session.user.id)
+        .single();
+      if (error || !profile) {
+        console.error('Failed to load profile:', error);
+        // Without a profile the app can't work; sign out so the form below is usable again.
+        try { await window.sb.auth.signOut(); } catch (e) {}
+        window.currentUser = null;
+        state.role = null;
+        document.getElementById('signinError').textContent = 'Sign-in worked, but your profile couldn\'t be loaded. Please contact the church office.';
+        welcome.classList.remove('hide');
+        return;
+      }
+      if (!APPROVED_ROLES.includes(profile.role)) {
+        showPendingScreen(profile);
+        return;
+      }
+      window.currentUser = profile;
+      state.role = profile.role;
+      welcome.classList.add('hide');
+      document.getElementById('signOutBtn').style.display = '';
+      setupRole();
+      render();
+      subscribeMessages();
+    } catch (err) {
+      console.error('Session bootstrap failed:', err);
+      document.getElementById('signinError').textContent = 'Couldn\'t reach the server. Check your connection and reload.';
+      welcome.classList.remove('hide');
+    }
+  })();
+
+  document.getElementById('signOutBtn').addEventListener('click', async () => {
+    try { await window.sb.auth.signOut(); } catch (err) { console.error('Sign out failed:', err); }
+    window.currentUser = null;
+    state.role = null;
+    window.location.reload();
+  });
+
+  const signinBtn = document.getElementById('signinBtn');
+  const signinError = document.getElementById('signinError');
+  signinBtn.addEventListener('click', async () => {
+    signinError.textContent = '';
+    const email = document.getElementById('signinEmail').value.trim();
+    const password = document.getElementById('signinPassword').value;
+    if (!email || !password) { signinError.textContent = 'Enter your email and password.'; return; }
+    signinBtn.disabled = true;
+    try {
+      const { error } = await window.sb.auth.signInWithPassword({ email, password });
+      if (error) { signinError.textContent = error.message; return; }
+      window.location.reload();
+    } catch (err) {
+      signinError.textContent = err.message || 'Sign in failed.';
+    } finally {
+      signinBtn.disabled = false;
+    }
+  });
+
+  const signupBtn = document.getElementById('signupBtn');
+  const signupError = document.getElementById('signupError');
+  signupBtn.addEventListener('click', async () => {
+    signupError.textContent = '';
+    const name = document.getElementById('signupName').value.trim();
+    const email = document.getElementById('signupEmail').value.trim();
+    const password = document.getElementById('signupPassword').value;
+    if (!name || !email || !password) { signupError.textContent = 'Fill in your name, email, and password.'; return; }
+    if (password.length < 8) { signupError.textContent = 'Password must be at least 8 characters.'; return; }
+    signupBtn.disabled = true;
+    try {
+      const { data, error } = await window.sb.auth.signUp({ email, password, options: { data: { name } } });
+      if (error) { signupError.textContent = error.message; return; }
+      // Email confirmation off: Supabase returns a session, so go straight in.
+      if (data && data.session) { window.location.reload(); return; }
+      // Email confirmation on: no session until they click the link.
+      document.getElementById('signinEmail').value = email;
+      document.getElementById('goToSignIn').click();
+      signinError.textContent = 'Check your email and click the confirmation link, then sign in here.';
+    } catch (err) {
+      signupError.textContent = err.message || 'Sign up failed.';
+    } finally {
+      signupBtn.disabled = false;
+    }
+  });
+</script>
+
+</body>
+</html>
