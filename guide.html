@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Getting started with The Beacon app</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+<style>
+  :root { --teal: #2B4F4F; --teal-wash: #E8EEEE; --gold: #B08A1E; --text: #1A1F1F; --muted: #4D5858; --bg: #FAFAF7; --line: #D9DEDE; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 19px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 22px 48px; }
+  h1 { font-size: 32px; line-height: 1.2; margin: 0 0 6px; color: var(--teal); letter-spacing: -0.01em; }
+  .lead { font-size: 20px; color: var(--muted); margin: 0 0 22px; }
+  .start { display: flex; gap: 22px; align-items: center; background: #fff; border: 2px solid var(--teal); border-radius: 18px; padding: 18px 20px; margin-bottom: 26px; }
+  .start img { width: 150px; height: 150px; flex: none; }
+  .start .url { font-size: 18px; font-weight: 700; color: var(--teal); word-break: break-all; }
+  .step { display: grid; grid-template-columns: 52px 1fr; gap: 0 14px; padding: 22px 0; border-top: 1px solid var(--line); break-inside: avoid; }
+  .num { width: 44px; height: 44px; border-radius: 50%; background: var(--teal); color: #fff; font-weight: 800; font-size: 22px; display: flex; align-items: center; justify-content: center; }
+  h2 { font-size: 23px; margin: 6px 0 8px; }
+  p { margin: 0 0 10px; }
+  ol, ul { margin: 0 0 10px; padding-left: 24px; }
+  li { margin: 4px 0; }
+  b.btn { display: inline-block; background: var(--teal-wash); border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; font-weight: 700; white-space: nowrap; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 6px; }
+  .phone { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .phone h3 { margin: 0 0 6px; font-size: 19px; color: var(--teal); }
+  .shot { display: flex; gap: 14px; align-items: flex-start; margin-top: 8px; }
+  .shot img { width: 170px; border-radius: 14px; border: 1px solid var(--line); flex: none; }
+  .note { background: #FFF8E6; border-left: 4px solid var(--gold); padding: 10px 14px; border-radius: 6px; margin: 10px 0 0; }
+  .help { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; margin-top: 10px; }
+  .help h2 { margin-top: 0; }
+  @media (max-width: 560px) {
+    .two { grid-template-columns: 1fr; }
+    .shot { flex-direction: column; }
+    .start { flex-direction: column; text-align: center; }
+  }
+  @media print {
+    @page { margin: 12mm; }
+    body { background: #fff; font-size: 13px; line-height: 1.4; }
+    .two { gap: 10px; } .phone { padding: 8px 10px; } .note { padding: 6px 10px; } .help { padding: 10px 14px; }
+    main { padding: 0; max-width: none; }
+    h1 { font-size: 24px; } h2 { font-size: 17px; } .lead { font-size: 15px; margin-bottom: 12px; }
+    .start { padding: 10px 14px; margin-bottom: 10px; } .start img { width: 110px; height: 110px; }
+    .step { padding: 8px 0; } .shot img { width: 95px; }
+    .num { width: 32px; height: 32px; font-size: 17px; } .step { grid-template-columns: 40px 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Getting started with The Beacon app</h1>
+  <p class="lead">Church announcements, one church-wide chat, the calendar and prayer requests, all on your phone. It takes about five minutes. A church helper is glad to do it with you.</p>
+
+  <div class="start">
+    <img src="icons/qr-app.svg" alt="QR code that opens The Beacon app" />
+    <div>
+      <p><b>Point your phone's camera at this square</b> and tap the link that appears. Or type this address:</p>
+      <div class="url">iambrianoh.github.io/beacon-church-app</div>
+    </div>
+  </div>
+
+  <section class="step">
+    <div class="num">1</div>
+    <div>
+      <h2>Open the link in the right browser</h2>
+      <ul>
+        <li><b>iPhone:</b> use <b>Safari</b> (the blue compass).</li>
+        <li><b>Android:</b> use <b>Chrome</b>.</li>
+      </ul>
+      <p>You will see The Beacon's sign-in screen.</p>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="num">2</div>
+    <div>
+      <h2>Put The Beacon on your Home Screen</h2>
+      <p>This gives you an icon you can tap like any other app. Nothing to download from an app store.</p>
+      <div class="two">
+        <div class="phone">
+          <h3>iPhone (Safari)</h3>
+          <ol>
+            <li>Tap the <b>Share</b> button (a square with an arrow pointing up). On newer iPhones it may be behind the <b class="btn">&middot;&middot;&middot;</b> button.</li>
+            <li>Scroll down and tap <b class="btn">Add to Home Screen</b>.</li>
+            <li>Tap <b class="btn">Add</b>.</li>
+          </ol>
+        </div>
+        <div class="phone">
+          <h3>Android (Chrome)</h3>
+          <ol>
+            <li>Tap the <b class="btn">&#8942;</b> menu at the top right.</li>
+            <li>Tap <b class="btn">Add to Home screen</b> or <b class="btn">Install app</b>.</li>
+            <li>Tap <b class="btn">Install</b> or <b class="btn">Add</b>.</li>
+          </ol>
+        </div>
+      </div>
+      <p class="note">Now close the browser and <b>open The Beacon from its new icon</b>. Do the next steps there.</p>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="num">3</div>
+    <div>
+      <h2>Create your account</h2>
+      <div class="shot">
+        <img src="guide/signup.jpg" alt="The Create an account screen" />
+        <div>
+          <ol>
+            <li>Tap <b class="btn">Create an account</b> near the bottom.</li>
+            <li>Type your name, your email, and a password of at least 8 characters. <b>Write your password down.</b></li>
+            <li>Tap <b class="btn">Create account</b>.</li>
+          </ol>
+          <p class="note">If it asks you to confirm your email: open that email on this phone and tap the link. Then go back to The Beacon icon and sign in with your email and password.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="num">4</div>
+    <div>
+      <h2>Wait for approval</h2>
+      <div class="shot">
+        <img src="guide/waiting.jpg" alt="The Waiting for approval screen" />
+        <div>
+          <p>You will see <b>"Waiting for approval."</b> This keeps the app for our church family only.</p>
+          <p>Once a pastor or leader approves you, tap <b class="btn">Check again</b> and you are in.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="num">5</div>
+    <div>
+      <h2>You're in</h2>
+      <div class="shot">
+        <img src="guide/home.jpg" alt="The Home screen with announcements" />
+        <div>
+          <p>Tap the buttons along the bottom:</p>
+          <ul>
+            <li><b>Home</b>: church announcements.</li>
+            <li><b>Messages</b>: one conversation with the whole church.</li>
+            <li><b>Calendar</b>: upcoming gatherings. Tap <b class="btn">RSVP</b> to say you're coming.</li>
+            <li><b>Prayer</b>: pray for others, or tap <b class="btn">Post</b> to share a request.</li>
+            <li><b>People</b>: birthdays and anniversaries.</li>
+          </ul>
+          <p>Tap the <b>bell</b> at the top to choose how you hear about new announcements (email, or a text message).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="help">
+    <h2>If something goes wrong</h2>
+    <ul>
+      <li><b>Forgot your password?</b> Type your email on the sign-in screen and tap <b class="btn">Email me a sign-in link</b>. Open that email on the same phone.</li>
+      <li><b>It says too many emails were sent?</b> Please wait about an hour and try again.</li>
+      <li><b>Still stuck?</b> Ask a church leader, or Brian Oh, after service. We are happy to help.</li>
+    </ul>
+  </div>
+</main>
+</body>
+</html>
