@@ -285,6 +285,11 @@
   .tab.has-unread::after { content: ''; position: absolute; top: 6px; left: calc(50% + 8px); width: 9px; height: 9px; border-radius: 50%; background: var(--coral); }
   .toast { position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--text); color: var(--bg); padding: 12px 18px; font-family: var(--body); font-size: 14px; font-weight: 600; border-radius: var(--r-pill); opacity: 0; transition: all 0.3s ease; z-index: 250; pointer-events: none; white-space: normal; text-align: center; width: max-content; box-shadow: var(--shadow-2); max-width: 90%; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .item-actions { display: inline-flex; gap: 14px; margin-left: auto; }
+  .item-actions button { background: none; border: none; color: var(--text-tertiary); font-family: var(--body); font-size: 12px; font-weight: 600; cursor: pointer; padding: 6px 0; text-decoration: underline; }
+  .birthday-row .item-actions { margin-left: auto; }
+  .role-select { font-family: var(--body); font-size: 14px; color: var(--text); background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 8px 10px; min-height: 40px; }
+  .people-row .you { font-size: 13px; color: var(--text-tertiary); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -391,13 +396,14 @@
           <button class="chip active" data-pcat="all">All visible</button>
           <button class="chip" data-pcat="church">Church-wide</button>
           <button class="chip" data-pcat="members">Members</button>
-          <button class="chip" data-pcat="elders">Pastor only</button>
+          <button class="chip" data-pcat="elders">Pastors &amp; leaders</button>
           <button class="chip" data-pcat="praise">Praise reports</button>
         </div>
         <div class="section-head"><span class="label">Requests</span><span class="count" id="prCount"></span></div>
         <div id="prList"></div>
       </div>
       <div class="tab-content" data-tab="people">
+        <div id="peopleAdmin"></div>
         <div class="section-head"><span class="label">This week</span><span class="count">birthdays &amp; anniversaries</span></div>
         <div id="bdayList"></div>
         <div class="section-head"><span class="label">Coming up</span></div>
@@ -487,11 +493,15 @@ const state = { role: null };
 
 const ROLE_PERMS = {
   pastor:  { canPost: true,  canPray: true, canApprove: true,  seeMembers: true,  seeElders: true  },
-  leader:  { canPost: true,  canPray: true, canApprove: false, seeMembers: true,  seeElders: false },
+  admin:   { canPost: true,  canPray: true, canApprove: true,  seeMembers: true,  seeElders: false },
+  leader:  { canPost: true,  canPray: true, canApprove: false, seeMembers: true,  seeElders: true  },
   member:  { canPost: false, canPray: true, canApprove: false, seeMembers: true,  seeElders: false },
   visitor: { canPost: false, canApprove: false, seeMembers: false, seeElders: false },
 };
 
+const ROLE_LABELS = { pending: 'Waiting', held: 'On hold', member: 'Member', leader: 'Leader', admin: 'Admin', pastor: 'Pastor' };
+// Pastors and admins approve people, change roles and can remove anything.
+const isManager = () => state.role === 'pastor' || state.role === 'admin';
 let currentTab = 'home', annFilter = 'all', prayerFilter = 'all';
 function setTab(tab) {
   currentTab = tab;
@@ -564,7 +574,7 @@ async function renderAnnouncements() {
     try {
       const { data, error } = await window.sb
         .from('announcements')
-        .select('id, title, body, audience, category, pinned, require_read, created_at, author:profiles!author_id(name)')
+        .select('id, title, body, audience, category, pinned, require_read, created_at, author_id, author:profiles!author_id(name)')
         .order('pinned', { ascending: false })
         .order('created_at', { ascending: false });
       if (error) throw error;
@@ -595,7 +605,7 @@ async function renderAnnouncements() {
     const dateStr = formatRelativeDate(a.created_at);
     const memberPill = a.audience === 'members' ? `<span class="audience-tag members">Members only</span>` : '';
     const categoryPill = (a.category && a.category !== 'general') ? `<span class="category-tag">${escapeHtml(CATEGORY_LABELS[a.category] || a.category)}</span>` : '';
-    return `<div class="card ${a.pinned ? 'pinned' : ''}" style="animation-delay:${i * 0.04}s;"><div class="card-header">${a.pinned ? '<span class="pin-tag"><svg viewBox="0 0 24 24"><use href="#ico-star"/></svg> Pinned</span>' : ''}${memberPill}${categoryPill}${a.require_read ? '<span class="req-tag">Required reading</span>' : ''}</div><h2>${escapeHtml(a.title)}</h2><div class="body-text">${escapeHtml(a.body)}</div><div class="footer"><span class="author">${escapeHtml(authorName)} &middot; ${escapeHtml(dateStr)}</span></div></div>`;
+    return `<div class="card ${a.pinned ? 'pinned' : ''}" style="animation-delay:${i * 0.04}s;"><div class="card-header">${a.pinned ? '<span class="pin-tag"><svg viewBox="0 0 24 24"><use href="#ico-star"/></svg> Pinned</span>' : ''}${memberPill}${categoryPill}${a.require_read ? '<span class="req-tag">Required reading</span>' : ''}</div><h2>${escapeHtml(a.title)}</h2><div class="body-text">${escapeHtml(a.body)}</div><div class="footer"><span class="author">${escapeHtml(authorName)} &middot; ${escapeHtml(dateStr)}</span>${canChange(a.author_id) ? itemActions('announcement', a.id) : ''}</div></div>`;
   }).join('');
 }
 
@@ -624,11 +634,15 @@ async function renderApprovalQueue() {
     }
   }
   if (pendingApprovalsCache.length === 0) { wrap.innerHTML = ''; return; }
-  wrap.innerHTML = `<div class="approval-panel"><h3><svg viewBox="0 0 24 24"><use href="#ico-star"/></svg> Membership requests</h3><div class="sub">Awaiting approval (${pendingApprovalsCache.length})</div>${pendingApprovalsCache.map(p => `<div class="approval-row"><div><div class="name">${escapeHtml(p.name || 'Unknown')}</div><div class="vouched">${escapeHtml(p.email || '')} &middot; Signed up ${escapeHtml(formatRelativeDate(p.created_at))}</div></div><div class="approval-actions"><button class="approve" data-approve-member="${p.id}">Member</button><button class="approve" data-approve-leader="${p.id}">Leader</button><button class="approve" data-approve-pastor="${p.id}">Pastor</button><button class="deny" data-hold="${p.id}">Hold</button></div></div>`).join('')}</div>`;
+  wrap.innerHTML = `<div class="approval-panel"><h3><svg viewBox="0 0 24 24"><use href="#ico-star"/></svg> Membership requests</h3><div class="sub">Awaiting approval (${pendingApprovalsCache.length})</div>${pendingApprovalsCache.map(p => `<div class="approval-row"><div><div class="name">${escapeHtml(p.name || 'Unknown')}</div><div class="vouched">${escapeHtml(p.email || '')} &middot; Signed up ${escapeHtml(formatRelativeDate(p.created_at))}</div></div><div class="approval-actions"><button class="approve" data-approve-member="${p.id}">Member</button><button class="approve" data-approve-leader="${p.id}">Leader</button><button class="approve" data-approve-admin="${p.id}">Admin</button><button class="approve" data-approve-pastor="${p.id}">Pastor</button><button class="deny" data-hold="${p.id}">Hold</button></div></div>`).join('')}</div>`;
   wrap.querySelectorAll('[data-approve-member]').forEach(b => b.addEventListener('click', () => setMemberRole(b.dataset.approveMember, 'member', 'Approved as member.')));
   wrap.querySelectorAll('[data-approve-leader]').forEach(b => b.addEventListener('click', () => setMemberRole(b.dataset.approveLeader, 'leader', 'Approved as leader.')));
+  wrap.querySelectorAll('[data-approve-admin]').forEach(b => b.addEventListener('click', () => {
+    if (!confirm('Make this person an admin? Admins can approve people, change roles and remove posts.')) return;
+    setMemberRole(b.dataset.approveAdmin, 'admin', 'Approved as admin.');
+  }));
   wrap.querySelectorAll('[data-approve-pastor]').forEach(b => b.addEventListener('click', () => {
-    if (!confirm('Make this person a pastor? Pastors can approve people and see pastor-only prayers.')) return;
+    if (!confirm('Make this person a pastor? Pastors can approve people and read confidential prayers.')) return;
     setMemberRole(b.dataset.approvePastor, 'pastor', 'Approved as pastor.');
   }));
   wrap.querySelectorAll('[data-hold]').forEach(b => b.addEventListener('click', () => setMemberRole(b.dataset.hold, 'held', 'On hold. They\'ll see an on-hold message.')));
@@ -646,6 +660,7 @@ async function setMemberRole(profileId, role, okMsg) {
     const { data, error } = await window.sb.from('profiles').update({ role }).eq('id', profileId).select('id');
     if (error) throw error;
     if (!data || data.length === 0) throw new Error('Not permitted');
+    peopleCache = null;
     toast(okMsg);
   } catch (err) {
     console.error('Role change failed:', err);
@@ -662,7 +677,7 @@ async function loadEvents() {
   const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
   const { data: events, error } = await window.sb
     .from('events')
-    .select('id, title, starts_at, place, audience, category, event_rsvps(count)')
+    .select('id, title, starts_at, place, audience, category, created_by, event_rsvps(count)')
     .gte('starts_at', todayStart.toISOString())
     .order('starts_at', { ascending: true });
   if (error) throw error;
@@ -683,6 +698,7 @@ async function loadEvents() {
     place: e.place,
     audience: e.audience,
     category: e.category,
+    created_by: e.created_by,
     rsvp_count: (e.event_rsvps && e.event_rsvps[0] && e.event_rsvps[0].count) || 0,
     rsvped: mine.has(e.id),
   }));
@@ -708,7 +724,7 @@ async function renderEvents() {
     const memberPill = e.audience === 'members' ? `<span class="audience-tag members">Members only</span>` : '';
     const categoryPill = (e.category && e.category !== 'general') ? `<span class="category-tag">${escapeHtml(CATEGORY_LABELS[e.category] || e.category)}</span>` : '';
     const tags = (memberPill || categoryPill) ? `<div class="event-tags" style="display:flex;gap:6px;margin-bottom:6px;">${memberPill}${categoryPill}</div>` : '';
-    return `<div class="event-card" style="animation-delay:${i * 0.04}s;"><div class="event-date"><div class="month">${f.mon}</div><div class="day">${f.day}</div></div><div class="event-info">${tags}<h3>${escapeHtml(e.title)}</h3><div class="when">${f.weekday}, ${f.time}</div><div class="where">${escapeHtml(e.place)}</div><div class="rsvp-row"><button class="rsvp-btn ${e.rsvped ? 'going' : ''}" data-rsvp="${e.id}">${e.rsvped ? '&check; Going' : 'RSVP'}</button><span class="rsvp-count" data-rsvp-count="${e.id}">${e.rsvp_count} going</span></div></div></div>`;
+    return `<div class="event-card" style="animation-delay:${i * 0.04}s;"><div class="event-date"><div class="month">${f.mon}</div><div class="day">${f.day}</div></div><div class="event-info">${tags}<h3>${escapeHtml(e.title)}</h3><div class="when">${f.weekday}, ${f.time}</div><div class="where">${escapeHtml(e.place)}</div><div class="rsvp-row"><button class="rsvp-btn ${e.rsvped ? 'going' : ''}" data-rsvp="${e.id}">${e.rsvped ? '&check; Going' : 'RSVP'}</button><span class="rsvp-count" data-rsvp-count="${e.id}">${e.rsvp_count} going</span>${canChange(e.created_by) ? itemActions('event', e.id) : ''}</div></div></div>`;
   }).join('');
   container.querySelectorAll('[data-rsvp]').forEach(b => b.addEventListener('click', () => toggleRsvp(b.dataset.rsvp)));
 }
@@ -755,10 +771,10 @@ function updateRsvpUI(ev) {
   if (cnt) cnt.textContent = `${ev.rsvp_count} going`;
 }
 
-const PRIVACY_LABELS = { church: 'Church-wide', members: 'Members only', elders: 'Pastor only', praise: 'Praise' };
+const PRIVACY_LABELS = { church: 'Church-wide', members: 'Members only', elders: 'Pastors & leaders', praise: 'Praise' };
 let prayersCache = null;
 // Reads go through the prayer_feed view, never the prayers table. The view leaves the
-// author's name out of anonymous prayers and applies the pastor-only rule in the database.
+// author's name out of anonymous prayers and applies the Pastors & leaders rule in the database.
 async function loadPrayers() {
   const { data, error } = await window.sb
     .from('prayer_feed')
@@ -789,7 +805,7 @@ async function renderPrayer() {
   container.innerHTML = list.map((p, i) => {
     const who = p.anonymous ? 'Anonymous' : p.author_name;
     const when = formatRelativeDate(p.created_at);
-    return `<div class="prayer-card ${p.privacy === 'elders' ? 'confidential' : ''} ${p.privacy === 'praise' ? 'praise' : ''}" style="animation-delay:${i * 0.04}s;"><div class="prayer-meta"><span class="privacy-tag ${p.privacy}">${PRIVACY_LABELS[p.privacy]}</span><span class="when">${escapeHtml(when)}</span></div><div class="request">${escapeHtml(p.request)}</div><div class="who">&mdash; ${escapeHtml(who)}</div><div class="prayer-actions"><button class="prayer-action ${p.prayed_by_me ? 'active' : ''}" data-pray="${p.id}">${p.prayed_by_me ? '&check; Prayed' : 'I\'m praying'} (<span data-pray-count="${p.id}">${p.response_count}</span>)</button></div></div>`;
+    return `<div class="prayer-card ${p.privacy === 'elders' ? 'confidential' : ''} ${p.privacy === 'praise' ? 'praise' : ''}" style="animation-delay:${i * 0.04}s;"><div class="prayer-meta"><span class="privacy-tag ${p.privacy}">${PRIVACY_LABELS[p.privacy]}</span><span class="when">${escapeHtml(when)}</span></div><div class="request">${escapeHtml(p.request)}</div><div class="who">&mdash; ${escapeHtml(who)}</div><div class="prayer-actions"><button class="prayer-action ${p.prayed_by_me ? 'active' : ''}" data-pray="${p.id}">${p.prayed_by_me ? '&check; Prayed' : 'I\'m praying'} (<span data-pray-count="${p.id}">${p.response_count}</span>)</button>${p.is_mine ? itemActions('prayer', p.id) : (isManager() ? itemActions('prayer', p.id, false) : '')}</div></div>`;
   }).join('');
   container.querySelectorAll('[data-pray]').forEach(b => b.addEventListener('click', () => togglePray(b.dataset.pray)));
 }
@@ -871,13 +887,13 @@ async function renderBirthdays() {
   const later = enriched.filter(b => b._next > weekOut);
   const renderRow = b => {
     const f = fmtDate(b._next);
-    return `<div class="birthday-row"><div class="bday-date"><div class="num">${f.day}</div><div class="mon">${f.mon}</div></div><div class="bday-info"><div class="name">${escapeHtml(b.name)}</div><div class="kind">${b.kind === 'anniversary' ? 'Wedding anniversary' : 'Birthday'}</div></div></div>`;
+    return `<div class="birthday-row"><div class="bday-date"><div class="num">${f.day}</div><div class="mon">${f.mon}</div></div><div class="bday-info"><div class="name">${escapeHtml(b.name)}</div><div class="kind">${b.kind === 'anniversary' ? 'Wedding anniversary' : 'Birthday'}</div></div>${isManager() ? itemActions('birthday', b.id, false) : ''}</div>`;
   };
   listEl.innerHTML = thisWeek.length ? thisWeek.map(renderRow).join('') : `<div class="empty">${emptyOrnament()}<div class="msg">Nothing this week.</div></div>`;
   laterEl.innerHTML = later.length ? later.map(renderRow).join('') : '';
 }
 
-function render() { renderBento(); renderApprovalQueue(); renderAnnouncements(); renderEvents(); renderPrayer(); renderBirthdays(); renderMessages(); }
+function render() { renderPeopleAdmin(); renderBento(); renderApprovalQueue(); renderAnnouncements(); renderEvents(); renderPrayer(); renderBirthdays(); renderMessages(); }
 
 document.getElementById('annChips').addEventListener('click', e => { if (!e.target.dataset.cat) return; document.querySelectorAll('#annChips .chip').forEach(c => c.classList.remove('active')); e.target.classList.add('active'); annFilter = e.target.dataset.cat; renderAnnouncements(); });
 document.getElementById('prayerChips').addEventListener('click', e => { if (!e.target.dataset.pcat) return; document.querySelectorAll('#prayerChips .chip').forEach(c => c.classList.remove('active')); e.target.classList.add('active'); prayerFilter = e.target.dataset.pcat; renderPrayer(); });
@@ -886,24 +902,23 @@ let composeType = 'announcement', composeAudience = ['church'], composeCategory 
 const FORM_TEMPLATES = {
   announcement: () => `<div class="field"><label>Title</label><input id="f_title" placeholder="Members' meeting Sunday" /></div><div class="field"><label>Body</label><textarea id="f_body" placeholder="Write a clear, brief note..."></textarea></div><div class="field"><label>Audience &mdash; who sees this?</label><div class="audience-grid" id="audGrid">${audienceChips()}</div></div><div class="field"><label>Category</label>${categoryDropdown()}</div><div class="toggle-row"><div class="lab">Pin to top<small>Stays at the top of the feed</small></div><div class="switch" id="f_pin"></div></div><div class="toggle-row"><div class="lab">Required reading<small>Adds a Required reading tag</small></div><div class="switch" id="f_req"></div></div><div class="toggle-row"><div class="lab">Notify everyone<small>Email everyone, and text people who asked for texts</small></div><div class="switch on" id="f_notify"></div></div>`,
   event: () => `<div class="field"><label>Event title</label><input id="f_title" placeholder="Men's breakfast" /></div><div class="field"><div class="row"><div><label>Date</label><input id="f_date" type="date" /></div><div><label>Time</label><input id="f_time" type="time" /></div></div></div><div class="field"><label>Location</label><input id="f_place" placeholder="Sanctuary" /></div><div class="field"><label>Audience</label><div class="audience-grid" id="audGrid">${audienceChips()}</div></div><div class="field"><label>Category</label>${categoryDropdown()}</div>`,
-  prayer: () => `<div class="field"><label>Request</label><textarea id="f_body" placeholder="Be specific. The body wants to pray well."></textarea></div><div class="field"><label>Visibility</label><div class="audience-grid" id="audGrid">${audienceChip('church', 'Church-wide')}${audienceChip('members', 'Members only')}${audienceChip('elders', 'Pastor only')}${audienceChip('praise', 'Praise report')}</div></div><div class="toggle-row"><div class="lab">Anonymous<small>Hide your name from the post</small></div><div class="switch" id="f_anon"></div></div>`,
+  prayer: () => `<div class="field"><label>Request</label><textarea id="f_body" placeholder="Be specific. The body wants to pray well."></textarea></div><div class="field"><label>Visibility</label><div class="audience-grid" id="audGrid">${audienceChip('church', 'Church-wide')}${audienceChip('members', 'Members only')}${audienceChip('elders', 'Pastors & leaders')}${audienceChip('praise', 'Praise report')}</div></div><div class="toggle-row"><div class="lab">Anonymous<small>Hide your name from the post</small></div><div class="switch" id="f_anon"></div></div>`,
   birthday: () => `<div class="field"><label>Name</label><input id="f_title" placeholder="Jane D." /></div><div class="field"><div class="row"><div><label>Date</label><input id="f_date" type="date" /></div><div><label>Type</label><select id="f_kind"><option value="birthday">Birthday</option><option value="anniversary">Anniversary</option></select></div></div></div>`,
 };
 function audienceChip(val, label) { const sel = composeAudience.includes(val) ? 'selected' : ''; return `<button class="aud-chip ${sel}" data-aud="${val}">${label}</button>`; }
 function audienceChips() {
-  const isPastor = window.currentUser && window.currentUser.role === 'pastor';
-  return `${audienceChip('church', 'Everyone')}${isPastor ? audienceChip('members', 'Members only') : ''}`;
+  return `${audienceChip('church', 'Everyone')}${isManager() ? audienceChip('members', 'Members only') : ''}`;
 }
 // Mirrors the announcements_insert / events_insert policies (migration 004):
 // pastors and leaders may use any category.
 function allowedCategories() {
   const u = window.currentUser || {};
-  return (u.role === 'pastor' || u.role === 'leader') ? CATEGORY_VALUES : [];
+  return ['pastor', 'admin', 'leader'].includes(u.role) ? CATEGORY_VALUES : [];
 }
 function categoryDropdown() {
   return `<select id="f_category">${allowedCategories().map(v => `<option value="${v}"${v === composeCategory ? ' selected' : ''}>${CATEGORY_LABELS[v]}</option>`).join('')}</select>`;
 }
-function openCompose() { composeType = (ROLE_PERMS[state.role] || {}).canPost ? 'announcement' : 'prayer'; composeAudience = ['church']; composeCategory = 'general'; document.querySelectorAll('.compose-type').forEach(t => t.classList.toggle('selected', t.dataset.type === composeType)); buildForm(); document.getElementById('modalOverlay').classList.add('show'); }
+function openCompose() { setEditing(null); composeType = (ROLE_PERMS[state.role] || {}).canPost ? 'announcement' : 'prayer'; composeAudience = ['church']; composeCategory = 'general'; document.querySelectorAll('.compose-type').forEach(t => t.classList.toggle('selected', t.dataset.type === composeType)); buildForm(); document.getElementById('modalOverlay').classList.add('show'); }
 function closeCompose() { document.getElementById('modalOverlay').classList.remove('show'); }
 function buildForm() {
   document.getElementById('formFields').innerHTML = FORM_TEMPLATES[composeType]();
@@ -920,6 +935,7 @@ document.getElementById('publishBtn').addEventListener('click', publish);
 document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay') closeCompose(); });
 
 async function publish() {
+  if (editing) return saveEdit();
   if (composeType === 'announcement') {
     const title = document.getElementById('f_title').value.trim(), body = document.getElementById('f_body').value.trim();
     if (!title || !body) { toast('Title and body are required.'); return; }
@@ -1043,10 +1059,163 @@ function setupRole() {
   // Members post prayer requests only; leaders and pastors post everything.
   document.getElementById('composeTab').style.display = (perms.canPost || perms.canPray) ? '' : 'none';
   document.querySelectorAll('.compose-type').forEach(t => { t.style.display = (perms.canPost || t.dataset.type === 'prayer') ? '' : 'none'; });
-  // Leaders only ever see their own pastor-only prayers, so the filter chip is for pastors.
-  document.querySelector('#prayerChips [data-pcat="elders"]').style.display = state.role === 'pastor' ? '' : 'none';
+  // Confidential prayers are for pastors and leaders; admins and members don't get the filter.
+  document.querySelector('#prayerChips [data-pcat="elders"]').style.display = ['pastor', 'leader'].includes(state.role) ? '' : 'none';
 }
 document.getElementById('composeTab').addEventListener('click', openCompose);
+
+// ---- Edit and delete --------------------------------------------------------------
+// Who may change a post: pastors and admins change anything; others only their own.
+// The database rules (RLS) enforce the same thing; this only decides which links to show.
+function canChange(ownerId) {
+  if (isManager()) return true;
+  return !!ownerId && ownerId === window.currentUser?.id && (ROLE_PERMS[state.role] || {}).canPost;
+}
+function itemActions(kind, id, withEdit = true) {
+  return `<span class="item-actions">${withEdit ? `<button data-edit="${kind}" data-id="${id}">Edit</button>` : ''}<button data-delete="${kind}" data-id="${id}">${kind === 'birthday' ? 'Remove' : 'Delete'}</button></span>`;
+}
+document.getElementById('scroll').addEventListener('click', e => {
+  const b = e.target.closest('[data-edit],[data-delete]');
+  if (!b) return;
+  if (b.dataset.edit) startEdit(b.dataset.edit, b.dataset.id);
+  else deleteItem(b.dataset.delete, b.dataset.id);
+});
+
+let editing = null; // { kind, id } while the compose sheet is editing an existing post
+function setEditing(ed) {
+  editing = ed;
+  document.querySelector('#composeModal .compose-types').style.display = ed ? 'none' : '';
+  document.querySelector('#composeModal h2').innerHTML = ed ? 'Edit <span class="accent">Post</span>' : 'New <span class="accent">Post</span>';
+  document.getElementById('publishBtn').textContent = ed ? 'Save changes' : 'Publish';
+}
+function pad2(n) { return String(n).padStart(2, '0'); }
+function startEdit(kind, id) {
+  const src = { announcement: announcementsCache, event: eventsCache, prayer: prayersCache }[kind] || [];
+  const item = src.find(x => String(x.id) === String(id));
+  if (!item) return;
+  setEditing({ kind, id: item.id });
+  composeType = kind;
+  composeAudience = [kind === 'prayer' ? item.privacy : (item.audience || 'church')];
+  composeCategory = item.category || 'general';
+  buildForm();
+  const set = (fid, v) => { const el = document.getElementById(fid); if (el) el.value = v; };
+  const sw = (fid, on) => { const el = document.getElementById(fid); if (el) el.classList.toggle('on', !!on); };
+  if (kind === 'announcement') {
+    set('f_title', item.title); set('f_body', item.body); sw('f_pin', item.pinned); sw('f_req', item.require_read);
+    // Editing never re-sends notifications.
+    document.getElementById('f_notify').closest('.toggle-row').style.display = 'none';
+  } else if (kind === 'event') {
+    const d = new Date(item.starts_at);
+    set('f_title', item.title); set('f_place', item.place);
+    set('f_date', `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`);
+    set('f_time', `${pad2(d.getHours())}:${pad2(d.getMinutes())}`);
+  } else if (kind === 'prayer') {
+    set('f_body', item.request); sw('f_anon', item.anonymous);
+  }
+  document.getElementById('modalSub').textContent = 'Make your changes, then save.';
+  document.getElementById('modalOverlay').classList.add('show');
+}
+async function saveEdit() {
+  const { kind, id } = editing;
+  const val = fid => (document.getElementById(fid)?.value || '').trim();
+  const on = fid => document.getElementById(fid)?.classList.contains('on') || false;
+  const btn = document.getElementById('publishBtn');
+  let res;
+  if (kind === 'announcement') {
+    if (!val('f_title') || !val('f_body')) { toast('Title and body are required.'); return; }
+    res = window.sb.from('announcements').update({ title: val('f_title'), body: val('f_body'), audience: composeAudience[0] || 'church', category: composeCategory, pinned: on('f_pin'), require_read: on('f_req') }).eq('id', id).select('id');
+  } else if (kind === 'event') {
+    if (!val('f_title') || !val('f_date') || !val('f_place')) { toast('Title, date, and location are required.'); return; }
+    res = window.sb.from('events').update({ title: val('f_title'), starts_at: new Date(`${val('f_date')}T${val('f_time') || '10:30'}`).toISOString(), place: val('f_place'), audience: composeAudience[0] || 'church', category: composeCategory }).eq('id', id).select('id');
+  } else if (kind === 'prayer') {
+    if (!val('f_body')) { toast('Please share what to pray for.'); return; }
+    res = window.sb.rpc('edit_my_prayer', { p_id: id, p_request: val('f_body'), p_privacy: composeAudience[0] || 'church', p_anonymous: on('f_anon') });
+  } else return;
+  btn.disabled = true;
+  try {
+    const { data, error } = await res;
+    if (error) throw error;
+    if (kind !== 'prayer' && (!data || data.length === 0)) throw new Error('Not permitted');
+    closeCompose();
+    setEditing(null);
+    announcementsCache = eventsCache = prayersCache = null;
+    render();
+    toast('Saved.');
+  } catch (err) {
+    console.error('Edit failed:', err);
+    toast('Couldn\'t save. Please try again.');
+  } finally {
+    btn.disabled = false;
+  }
+}
+async function deleteItem(kind, id) {
+  const what = { announcement: 'this announcement', event: 'this event', prayer: 'this prayer request', birthday: 'this birthday' }[kind];
+  if (!what || !confirm(`Delete ${what} for everyone? This can't be undone.`)) return;
+  try {
+    let data, error;
+    if (kind === 'prayer') {
+      ({ error } = await window.sb.rpc('delete_prayer', { p_id: id }));
+      data = [1];
+    } else {
+      const table = { announcement: 'announcements', event: 'events', birthday: 'birthdays' }[kind];
+      ({ data, error } = await window.sb.from(table).delete().eq('id', id).select('id'));
+    }
+    if (error) throw error;
+    if (!data || data.length === 0) throw new Error('Not permitted');
+    announcementsCache = eventsCache = prayersCache = birthdaysCache = null;
+    render();
+    toast('Deleted.');
+  } catch (err) {
+    console.error('Delete failed:', err);
+    toast('Couldn\'t delete. Please try again.');
+  }
+}
+
+// ---- People: pastors and admins see everyone and can change roles ------------------
+let peopleCache = null;
+async function renderPeopleAdmin() {
+  const wrap = document.getElementById('peopleAdmin');
+  if (!isManager()) { wrap.innerHTML = ''; return; }
+  if (!peopleCache) {
+    wrap.innerHTML = `<div class="approval-panel"><h3>Church members</h3><div class="sub">Loading…</div></div>`;
+    try {
+      const { data, error } = await window.sb.from('profiles').select('id, name, email, role').order('name');
+      if (error) throw error;
+      peopleCache = data || [];
+    } catch (err) {
+      console.error('Failed to load people:', err);
+      wrap.innerHTML = `<div class="approval-panel"><h3>Church members</h3><div class="sub">Couldn't load. ${escapeHtml(err.message || 'Please try again.')}</div></div>`;
+      return;
+    }
+  }
+  const me = window.currentUser?.id;
+  const opts = cur => Object.entries(ROLE_LABELS).map(([v, l]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${l}</option>`).join('');
+  wrap.innerHTML = `<div class="approval-panel"><h3>Church members</h3><div class="sub">${peopleCache.length} ${peopleCache.length === 1 ? 'person' : 'people'} &middot; change a role with the menu. Only pastors and admins see this.</div>${peopleCache.map(p => `<div class="approval-row people-row"><div><div class="name">${escapeHtml(p.name || 'Unknown')}</div><div class="vouched">${escapeHtml(p.email || '')}</div></div>${p.id === me ? `<span class="you">You &middot; ${ROLE_LABELS[p.role] || p.role}</span>` : `<select class="role-select" data-role-for="${p.id}" aria-label="Role for ${escapeHtml(p.name || '')}">${opts(p.role)}</select>`}</div>`).join('')}</div>`;
+  wrap.querySelectorAll('[data-role-for]').forEach(sel => sel.addEventListener('change', () => changeRole(sel)));
+}
+async function changeRole(sel) {
+  const person = peopleCache.find(p => p.id === sel.dataset.roleFor);
+  if (!person) return;
+  const role = sel.value, before = person.role;
+  const warn = { pastor: 'Make them a pastor? Pastors can approve people and read confidential prayers.', admin: 'Make them an admin? Admins can approve people, change roles and remove posts.', held: 'Put them on hold? They will be locked out of the app.' }[role];
+  if (warn && !confirm(`${person.name}: ${warn}`)) { sel.value = before; return; }
+  sel.disabled = true;
+  try {
+    const { data, error } = await window.sb.from('profiles').update({ role }).eq('id', person.id).select('id');
+    if (error) throw error;
+    if (!data || data.length === 0) throw new Error('Not permitted');
+    person.role = role;
+    pendingApprovalsCache = null;
+    renderApprovalQueue();
+    toast(`${person.name} is now ${ROLE_LABELS[role]}.`);
+  } catch (err) {
+    console.error('Role change failed:', err);
+    sel.value = before;
+    toast('Couldn\'t save. Please try again.');
+  } finally {
+    sel.disabled = false;
+  }
+}
 
 // ---- Messages: one church-wide thread, live via Supabase Realtime ----------------
 let messagesCache = null, memberNames = {};
@@ -1090,7 +1259,7 @@ async function renderMessages() {
     list.innerHTML = `<div class="empty">${emptyOrnament()}<div class="msg">No messages yet. Say hello to the church.</div></div>`;
     return;
   }
-  const me = window.currentUser?.id, isPastor = state.role === 'pastor';
+  const me = window.currentUser?.id, isPastor = isManager();
   list.innerHTML = messagesCache.map(m => {
     const mine = m.author_id === me;
     const who = mine ? '' : `<div class="who">${escapeHtml(memberNames[m.author_id] || 'Former member')}</div>`;
@@ -1236,7 +1405,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !window.currentUser) return;
   if (Date.now() - lastLoadedAt < 60000) return;
   lastLoadedAt = Date.now();
-  announcementsCache = eventsCache = prayersCache = birthdaysCache = messagesCache = pendingApprovalsCache = null;
+  announcementsCache = eventsCache = prayersCache = birthdaysCache = messagesCache = pendingApprovalsCache = peopleCache = null;
   render();
 });
 
@@ -1259,7 +1428,7 @@ document.addEventListener('visibilitychange', () => {
   window.sb = window.supabase.createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey);
   window.currentUser = null;
   // Who gets past the waiting screen. pending and held wait; everyone approved is in.
-  const APPROVED_ROLES = ['member', 'leader', 'pastor'];
+  const APPROVED_ROLES = ['member', 'leader', 'pastor', 'admin'];
   function showPendingScreen(profile) {
     document.getElementById('authSignIn').style.display = 'none';
     document.getElementById('authSignUp').style.display = 'none';
